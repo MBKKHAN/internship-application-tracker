@@ -4,6 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.app.modules.users.models import UserRole
 
 class RegisterRequest(BaseModel):
     """Input accepted by the registration endpoint."""
@@ -32,6 +33,7 @@ class UserResponse(BaseModel):
     id: int
     email: str
     full_name: str
+    role: UserRole
     is_active: bool
     created_at: datetime
     updated_at: datetime

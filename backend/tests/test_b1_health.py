@@ -1,37 +1,14 @@
-"""Focused tests for Module B1 configuration, database, and endpoints."""
+"""Health and async database readiness tests."""
 
-from collections.abc import Generator
+from collections.abc import AsyncIterator
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from backend.app.db.session import SessionLocal, engine
+from backend.app.db.session import get_async_db
 from backend.app.main import app
-from backend.app.main import get_db
-
-
-@pytest.fixture
-def db_session() -> Generator[Session, None, None]:
-    """Provide a real database session for Module B1 tests."""
-
-    with SessionLocal() as session:
-        yield session
-
-
-@pytest.fixture
-def client(db_session: Session) -> Generator[TestClient, None, None]:
-    """Provide a TestClient with a real database session override."""
-
-    def override_get_db() -> Generator[Session, None, None]:
-        yield db_session
-
-    app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
 
 
 def test_health_endpoint_returns_healthy(client: TestClient) -> None:
@@ -41,31 +18,37 @@ def test_health_endpoint_returns_healthy(client: TestClient) -> None:
     assert response.json() == {"status": "healthy"}
 
 
-def test_ready_endpoint_verifies_real_database(client: TestClient) -> None:
-    with engine.connect() as connection:
-        assert connection.execute(text("SELECT 1")).scalar_one() == 1
+def test_ready_endpoint_verifies_database(
+    client: TestClient,
+    test_database: async_sessionmaker[AsyncSession],
+) -> None:
+    async def verify_connection() -> int:
+        async with test_database() as db:
+            result = await db.execute(text("SELECT 1"))
+            return result.scalar_one()
 
+    import asyncio
+
+    assert asyncio.run(verify_connection()) == 1
     response = client.get("/ready")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ready", "database": "connected"}
 
 
-def test_ready_returns_503_when_database_is_unreachable(
-    db_session: Session,
-) -> None:
+def test_ready_returns_503_when_database_is_unreachable() -> None:
     class UnreachableSession:
-        def execute(self, statement: object) -> None:
+        async def execute(self, statement: object) -> None:
             raise OperationalError(
                 statement=str(statement),
                 params=None,
                 orig=ConnectionError("database is unreachable"),
             )
 
-    def override_get_db() -> Generator[UnreachableSession, None, None]:
+    async def override_get_async_db() -> AsyncIterator[UnreachableSession]:
         yield UnreachableSession()
 
-    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_async_db] = override_get_async_db
     try:
         with TestClient(app) as test_client:
             response = test_client.get("/ready")

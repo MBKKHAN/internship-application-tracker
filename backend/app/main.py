@@ -1,34 +1,23 @@
 """FastAPI application entry point."""
 
-from contextlib import asynccontextmanager
-from collections.abc import AsyncIterator
-
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.config import get_settings
-from backend.app.db.session import get_db
-from backend.app.db.base import Base
-from backend.app.db.session import engine
+from backend.app.db.base import import_all_models
+from backend.app.db.session import get_async_db
 from backend.app.modules.auth.router import router as auth_router
 from backend.app.modules.applications.router import router as applications_router
 from backend.app.schemas.health import HealthResponse, ReadinessResponse
 
 settings = get_settings()
+import_all_models()
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Initialize the SQLAlchemy metadata for the one-command SQLite stack."""
-
-    Base.metadata.create_all(bind=engine)
-    yield
-
-
-app = FastAPI(title=settings.app_name, lifespan=lifespan)
+app = FastAPI(title=settings.app_name)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -57,11 +46,11 @@ def health() -> HealthResponse:
         }
     },
 )
-def ready(db: Session = Depends(get_db)) -> ReadinessResponse:
+async def ready(db: AsyncSession = Depends(get_async_db)) -> ReadinessResponse:
     """Verify database connectivity before reporting the service ready."""
 
     try:
-        db.execute(text("SELECT 1"))
+        await db.execute(text("SELECT 1"))
     except SQLAlchemyError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

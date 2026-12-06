@@ -3,9 +3,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.db.session import get_db
+from backend.app.db.session import get_async_db
 from backend.app.modules.auth.dependencies import get_current_user
 from backend.app.modules.auth.models import User
 from backend.app.modules.auth.passwords import hash_password, verify_password
@@ -25,11 +25,11 @@ router = APIRouter(tags=["authentication"])
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> User:
+async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_async_db)) -> User:
     """Register a new active user."""
 
     email = payload.email.strip().lower()
-    existing = db.scalar(select(User).where(User.email == email))
+    existing = await db.scalar(select(User).where(User.email == email))
     if existing is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -44,23 +44,23 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> User:
     )
     db.add(user)
     try:
-        db.commit()
+        await db.commit()
     except IntegrityError as exc:
-        db.rollback()
+        await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Email is already registered",
         ) from exc
-    db.refresh(user)
+    await db.refresh(user)
     return user
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+async def login(payload: LoginRequest, db: AsyncSession = Depends(get_async_db)) -> TokenResponse:
     """Authenticate a user and return a bearer access token."""
 
     email = payload.email.strip().lower()
-    user = db.scalar(select(User).where(User.email == email))
+    user = await db.scalar(select(User).where(User.email == email))
     invalid_credentials = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid email or password",
@@ -80,7 +80,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
 
 
 @router.get("/me", response_model=UserResponse)
-def read_current_user(current_user: User = Depends(get_current_user)) -> User:
+async def read_current_user(current_user: User = Depends(get_current_user)) -> User:
     """Return the authenticated user's public profile."""
 
     return current_user

@@ -15,7 +15,7 @@
 - [x] Module B1: Core Config, DB Session, Base Model & Health/Readiness (`/health`, `/ready`) + `pytest`
 - [x] Module B2: Auth Module (`User` model, schemas, password hashing, JWT/session, auth routes) + `pytest`
 - [x] Module B3: Applications & Company Profile Module (models, FKs, CRUD, status transitions, ownership checks) + `pytest`
-- [ ] Module B4: Alembic Migrations & Idempotent `app.seed` + `pytest`
+- [x] Module B4: Async Alembic Migrations & Private Idempotent Officer Provisioning + `pytest`
 - [ ] Module B5: AI / Insights Module & Docker Compose / Env Wiring + `pytest`
 
 ## Frontend Modules (Calm-Futuristic Design System + Per-Module Checks)
@@ -29,7 +29,7 @@
 - [ ] Module D2: Production Deployment Hardening
 
 ## Handoff Notes (Update Whenever Model Stops or Task Is Partial)
-- Current Module: Module D1 completed
-- Files Touched: `backend/Dockerfile`, `backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/main.py`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml`, `.env.example`, `.dockerignore`, and `README.md`
-- Unfinished / Partial Items: None for Module D1
-- Last Command & Result: `SECRET_KEY=d1-validation-only-secret CORS_ORIGINS=http://localhost docker compose config` — passed and rendered both services and the persistent named volume
+- Current Module: Phase 1 async backend foundation completed
+- Files Touched: Async database configuration/session and model registry; canonical models for users, student profiles, companies, internship postings, saved internships, applications, status history, employer feedback, interviews, reminder preferences/deliveries, and notifications; async auth/application routes; application business-rule services; Alembic configuration and initial migration; private officer provisioning CLI; PostgreSQL Compose wiring and `.env.example`; async backend fixtures and regression tests; `README.md`.
+- Unfinished / Partial Items: Posting/profile CRUD APIs and later AI, reminder, and frontend modules remain outside this phase. PostgreSQL runtime connectivity was not exercised; migration behavior was validated on SQLite.
+- Last Commands & Results: `pytest -v backend/tests` — 24 passed (one Starlette `TestClient`/httpx deprecation warning); SQLite Alembic upgrade/downgrade/upgrade and snapshot/history trigger checks — passed; `docker compose config` with validation-only environment values — passed.

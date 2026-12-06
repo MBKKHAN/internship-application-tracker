@@ -34,17 +34,25 @@ A centralized web-based platform for **Internship Application Tracker** designed
 
 ## Docker Stack
 
-The backend, frontend, and a persistent SQLite volume can be started with one command.
+The backend, frontend, and PostgreSQL 16 database can be started with one command.
 
 ```bash
 cp .env.example .env
-# Replace SECRET_KEY in .env before starting the stack.
+# Set unique SECRET_KEY and POSTGRES_PASSWORD values in .env.
 docker compose up --build
 ```
 
 Open `http://localhost` for the frontend. The API is available through `http://localhost/api/v1`, and direct backend health endpoints are `/health` and `/ready`.
 
-Stop the stack with `docker compose down`. Add `-v` to `docker compose down` only when you explicitly want to delete the named SQLite volume.
+Alembic migrations run when the backend container starts. To provision a private placement-officer account, set `SEED_OFFICER_EMAIL` and `SEED_OFFICER_PASSWORD` in `.env`, then run:
+
+```bash
+docker compose exec backend python -m backend.app.cli.seed_officer
+```
+
+The command is idempotent and refuses to elevate an existing non-officer account. AI settings are optional and disabled unless `AI_API_KEY` is configured.
+
+Stop the stack with `docker compose down`. Add `-v` only when you explicitly want to delete the persistent PostgreSQL volume.
 
 ## Suggested Repository Layout
 ```text
