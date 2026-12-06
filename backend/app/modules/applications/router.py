@@ -18,6 +18,7 @@ from backend.app.modules.applications.schemas import (
     ApplicationUpdate,
     CompanyCreate,
     CompanyResponse,
+    CompanyUpdate,
 )
 from backend.app.modules.auth.dependencies import get_current_user
 from backend.app.modules.auth.models import User
@@ -62,6 +63,48 @@ def list_companies(
         query = query.where(CompanyProfile.name.ilike(f"%{search.strip()}%"))
     query = query.order_by(CompanyProfile.name)
     return list(db.scalars(query).all())
+
+
+@router.patch("/companies/{company_id}", response_model=CompanyResponse)
+def update_company(
+    company_id: int,
+    payload: CompanyUpdate,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> CompanyProfile:
+    """Update a company profile."""
+
+    company = db.get(CompanyProfile, company_id)
+    if company is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Company not found",
+        )
+    changes = payload.model_dump(exclude_unset=True)
+    if "name" in changes and changes["name"] is not None:
+        name = changes["name"].strip()
+        if not name:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Company name cannot be empty",
+            )
+        duplicate = db.scalar(
+            select(CompanyProfile).where(
+                CompanyProfile.name == name,
+                CompanyProfile.id != company_id,
+            )
+        )
+        if duplicate is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A company with this name already exists",
+            )
+        changes["name"] = name
+    for field, value in changes.items():
+        setattr(company, field, value)
+    db.commit()
+    db.refresh(company)
+    return company
 
 
 def _owned_application(

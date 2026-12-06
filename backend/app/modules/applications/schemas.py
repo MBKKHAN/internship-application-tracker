@@ -31,6 +31,16 @@ class CompanyResponse(BaseModel):
     updated_at: datetime
 
 
+class CompanyUpdate(BaseModel):
+    """Partial company profile update."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    website: str | None = Field(default=None, max_length=500)
+    location: str | None = Field(default=None, max_length=200)
+
+
 class ApplicationCreate(BaseModel):
     """Input for creating an application."""
 
