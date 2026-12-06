@@ -16,8 +16,6 @@ export function AppShell({
   title,
   profileIcon,
   actualRole,
-  displayRole,
-  onDisplayRoleChange,
   children,
 }: {
   navigation: NavigationItem[]
@@ -26,11 +24,8 @@ export function AppShell({
   title: string
   profileIcon: ReactNode
   actualRole: UserRole
-  displayRole: UserRole
-  onDisplayRoleChange: (role: UserRole) => void
   children: ReactNode
 }) {
-  const isRolePreview = actualRole !== displayRole
   const roleName: Record<UserRole, string> = {
     STUDENT: 'Student',
     EMPLOYER: 'Employer',
@@ -80,20 +75,12 @@ export function AppShell({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <label className="flex items-center gap-1 rounded-lg border border-[var(--hairline)] bg-[#fcfbf8] px-2 py-1.5 text-[11px] text-[var(--text-muted)] sm:gap-2 sm:px-2.5">
-              <span className="hidden whitespace-nowrap md:inline">Preview role</span>
-              <select
-                aria-label="Preview workspace role"
-                value={displayRole}
-                onChange={(event) => onDisplayRoleChange(event.target.value as UserRole)}
-                className="max-w-[102px] bg-transparent text-xs text-[var(--text-primary)] sm:max-w-[145px]"
-              >
-                <option value="STUDENT">Student</option>
-                <option value="EMPLOYER">Employer</option>
-                <option value="PLACEMENT_OFFICER">Placement Officer</option>
-              </select>
-            </label>
-            <span className="hidden rounded-full border border-amber-800/20 bg-amber-800/[0.05] px-2.5 py-1 text-[10px] text-[var(--accent-amber)] md:inline-flex">{roleName[displayRole]}</span>
+            <span
+              aria-label={`Authenticated role: ${roleName[actualRole]}`}
+              className="max-w-[112px] truncate rounded-full border border-amber-800/20 bg-amber-800/[0.05] px-2 py-1 text-[10px] text-[var(--accent-amber)] sm:max-w-none sm:px-2.5 sm:text-xs"
+            >
+              {roleName[actualRole]}
+            </span>
             <label className="relative hidden md:block">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={15} aria-hidden="true" />
               <input type="search" placeholder="Search workspace" className="h-9 w-[220px] rounded-lg border border-[var(--hairline)] bg-[#fcfbf8] pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]" />
@@ -106,15 +93,7 @@ export function AppShell({
         </header>
 
         <main className="mx-auto w-full max-w-[1500px] px-5 py-6 md:px-8 md:py-8">
-          {isRolePreview ? (
-            <section className="glass-panel mx-auto max-w-2xl rounded-[18px] border-amber-700/20 p-6 md:p-8" role="status">
-              <p className="text-xs uppercase tracking-[0.16em] text-[var(--accent-amber)]">Visual role preview</p>
-              <h2 className="mt-2 text-xl font-semibold">Previewing {roleName[displayRole]}</h2>
-              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">Navigation is showing the {roleName[displayRole]} workspace. Your authenticated role remains {roleName[actualRole]}; live data and actions are unavailable in this preview.</p>
-              <p className="mt-5 text-xs text-[var(--text-muted)]">Available sections: {navigation.map((item) => item.label).join(' · ')}</p>
-              <button type="button" onClick={() => onDisplayRoleChange(actualRole)} className="mt-6 h-10 rounded-lg border border-amber-700/25 bg-amber-700/[0.06] px-4 text-sm text-[var(--accent-amber)]">Return to my workspace</button>
-            </section>
-          ) : children}
+          {children}
         </main>
 
         <nav className="fixed bottom-3 left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 overflow-x-auto rounded-2xl border border-[var(--hairline-strong)] bg-white/95 p-1.5 shadow-xl lg:hidden" aria-label="Mobile navigation">

@@ -1,9 +1,10 @@
 export type ApplicationStatus = 'saved' | 'applied' | 'assessment' | 'interview' | 'offer' | 'rejected' | 'withdrawn'
 export type UserRole = 'STUDENT' | 'EMPLOYER' | 'PLACEMENT_OFFICER'
-export type RegistrationRole = Exclude<UserRole, 'PLACEMENT_OFFICER'>
 export type PostingStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'CLOSED'
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 export type InterviewStatus = 'SCHEDULED' | 'CANCELLED'
+export type ApprovalQueue = 'pending' | 'reviewed'
+export type ApprovalDecision = 'approve' | 'reject'
 
 export type Application = {
   id: number
@@ -32,7 +33,7 @@ export type AuthUser = {
   id: number
   email: string
   full_name: string
-  role?: UserRole
+  role: UserRole
   is_active: boolean
   created_at: string
   updated_at: string
@@ -134,6 +135,28 @@ export type PostingInput = {
   deadline: string | null
   work_mode: string | null
   category: string | null
+}
+
+export type ApprovalPosting = {
+  id: number
+  company_id: number
+  created_by_user_id: number
+  title: string
+  description: string
+  requirements_json: string[]
+  location: string | null
+  salary_min: number | null
+  salary_max: number | null
+  deadline_at: string | null
+  openings: number
+  status: PostingStatus
+  review_notes: string | null
+  reviewed_by_user_id: number | null
+  reviewed_at: string | null
+  approved_by_user_id: number | null
+  approved_at: string | null
+  created_at: string
+  updated_at: string
 }
 
 export type SavedPosting = {

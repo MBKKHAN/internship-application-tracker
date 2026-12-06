@@ -1,5 +1,8 @@
 import { apiClient } from './client'
 import type {
+  ApprovalDecision,
+  ApprovalPosting,
+  ApprovalQueue,
   CompanyProfileInput,
   EmployerCompanyProfile,
   Interview,
@@ -12,6 +15,14 @@ import type {
 } from './types'
 
 export const workflowApi = {
+  getApprovalCompanies: (queue: ApprovalQueue) =>
+    apiClient.get<EmployerCompanyProfile[]>(`/approvals/companies?queue=${queue}`),
+  reviewCompany: (id: number, decision: ApprovalDecision, review_notes: string | null) =>
+    apiClient.post<EmployerCompanyProfile>(`/approvals/companies/${id}/review`, { decision, review_notes }),
+  getApprovalPostings: (queue: ApprovalQueue) =>
+    apiClient.get<ApprovalPosting[]>(`/approvals/postings?queue=${queue}`),
+  reviewPosting: (id: number, decision: ApprovalDecision, review_notes: string | null) =>
+    apiClient.post<ApprovalPosting>(`/approvals/postings/${id}/review`, { decision, review_notes }),
   getStudentProfile: () => apiClient.get<StudentProfile>('/profiles/students/me'),
   saveStudentProfile: (payload: StudentProfileUpdate) =>
     apiClient.put<StudentProfile>('/profiles/students/me', payload),

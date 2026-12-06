@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Bookmark, Building2, CalendarClock, LayoutDashboard, Settings, TableProperties, UserRound, BriefcaseBusiness } from 'lucide-react'
+import { useState } from 'react'
+import { Bookmark, Building2, CalendarClock, ClipboardCheck, LayoutDashboard, Settings, TableProperties, UserRound, BriefcaseBusiness } from 'lucide-react'
 import { AppShell } from './components/AppShell'
 import { PipelineOverview } from './views/PipelineOverview'
 import { ApplicationsView } from './views/ApplicationsView'
@@ -10,33 +10,27 @@ import { ProfilesView } from './views/ProfilesView'
 import { PostingsView } from './views/PostingsView'
 import { SavedView } from './views/SavedView'
 import { InterviewsView } from './views/InterviewsView'
+import { ApprovalsView } from './views/ApprovalsView'
 import { useAuth } from './auth/AuthContext'
 import type { UserRole } from './api/types'
 
-export type NavigationView = 'overview' | 'applications' | 'companies' | 'profiles' | 'postings' | 'saved' | 'interviews' | 'settings'
+export type NavigationView = 'overview' | 'applications' | 'companies' | 'profiles' | 'postings' | 'saved' | 'interviews' | 'approvals' | 'settings'
 
 const navigation: { id: NavigationView; label: string; icon: typeof LayoutDashboard; roles: UserRole[] }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, roles: ['STUDENT'] },
   { id: 'applications', label: 'Applications', icon: TableProperties, roles: ['STUDENT'] },
   { id: 'companies', label: 'Companies', icon: Building2, roles: ['STUDENT'] },
-  { id: 'profiles', label: 'Profiles', icon: UserRound, roles: ['STUDENT', 'EMPLOYER', 'PLACEMENT_OFFICER'] },
-  { id: 'postings', label: 'Postings', icon: BriefcaseBusiness, roles: ['STUDENT', 'EMPLOYER', 'PLACEMENT_OFFICER'] },
+  { id: 'profiles', label: 'Profiles', icon: UserRound, roles: ['STUDENT', 'EMPLOYER'] },
+  { id: 'postings', label: 'Postings', icon: BriefcaseBusiness, roles: ['STUDENT', 'EMPLOYER'] },
   { id: 'saved', label: 'Saved', icon: Bookmark, roles: ['STUDENT'] },
   { id: 'interviews', label: 'Interviews', icon: CalendarClock, roles: ['STUDENT', 'EMPLOYER'] },
+  { id: 'approvals', label: 'Approvals', icon: ClipboardCheck, roles: ['PLACEMENT_OFFICER'] },
   { id: 'settings', label: 'Settings', icon: Settings, roles: ['STUDENT', 'EMPLOYER', 'PLACEMENT_OFFICER'] },
 ]
 
 function App() {
   const { user, loading } = useAuth()
   const [activeView, setActiveView] = useState<NavigationView>('overview')
-  const actualRole = user?.role ?? 'STUDENT'
-  const [previewRole, setPreviewRole] = useState<UserRole | null>(null)
-  useEffect(() => setPreviewRole(null), [actualRole])
-  const role = previewRole ?? actualRole
-  const visibleNavigation = navigation.filter((item) => item.roles.includes(role))
-  const visibleView = visibleNavigation.some((item) => item.id === activeView)
-    ? activeView
-    : visibleNavigation[0]?.id ?? 'settings'
   const viewTitle: Record<NavigationView, string> = {
     overview: 'Pipeline overview',
     applications: 'Applications',
@@ -45,6 +39,7 @@ function App() {
     postings: 'Internship postings',
     saved: 'Saved internships',
     interviews: 'Interview schedule',
+    approvals: 'Approvals',
     settings: 'Account & settings',
   }
 
@@ -57,6 +52,12 @@ function App() {
   }
   if (!user) return <AuthView />
 
+  const actualRole = user.role
+  const visibleNavigation = navigation.filter((item) => item.roles.includes(actualRole))
+  const visibleView = visibleNavigation.some((item) => item.id === activeView)
+    ? activeView
+    : visibleNavigation[0]?.id ?? 'settings'
+
   return (
     <AppShell
       navigation={visibleNavigation}
@@ -65,8 +66,6 @@ function App() {
       title={viewTitle[visibleView]}
       profileIcon={<UserRound size={17} aria-hidden="true" />}
       actualRole={actualRole}
-      displayRole={role}
-      onDisplayRoleChange={(nextRole) => setPreviewRole(nextRole === actualRole ? null : nextRole)}
     >
       {visibleView === 'overview' && <PipelineOverview />}
       {visibleView === 'applications' && <ApplicationsView />}
@@ -75,6 +74,7 @@ function App() {
       {visibleView === 'postings' && <PostingsView />}
       {visibleView === 'saved' && <SavedView />}
       {visibleView === 'interviews' && <InterviewsView />}
+      {visibleView === 'approvals' && <ApprovalsView />}
       {visibleView === 'settings' && <AuthSettingsView />}
     </AppShell>
   )

@@ -2,13 +2,11 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import type { ApiError } from '../api/client'
-import type { RegistrationRole } from '../api/types'
 
 export function AuthView() {
   const { login, register, sessionExpired, dismissSessionExpired } = useAuth()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [fullName, setFullName] = useState('')
-  const [registrationRole, setRegistrationRole] = useState<RegistrationRole>('STUDENT')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -19,7 +17,7 @@ export function AuthView() {
     setError(null)
     setSubmitting(true)
     try {
-      if (mode === 'register') await register(fullName, email, password, registrationRole)
+      if (mode === 'register') await register(fullName, email, password)
       else await login(email, password)
     } catch (caught) {
       setError((caught as ApiError).detail ?? 'Authentication could not be completed')
@@ -52,22 +50,9 @@ export function AuthView() {
               <label className="block text-sm text-[var(--text-secondary)]">Full name
                 <input required minLength={1} maxLength={200} value={fullName} onChange={(event) => setFullName(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline)] bg-white px-3 text-[var(--text-primary)]" />
               </label>
-              <label className="block text-sm text-[var(--text-secondary)]">Account role
-                <select
-                  value={registrationRole}
-                  onChange={(event) => {
-                    if (event.target.value === 'STUDENT' || event.target.value === 'EMPLOYER') {
-                      setRegistrationRole(event.target.value)
-                    }
-                  }}
-                  className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline)] bg-white px-3 text-[var(--text-primary)]"
-                >
-                  <option value="STUDENT">Student</option>
-                  <option value="EMPLOYER">Employer</option>
-                  <option value="PLACEMENT_OFFICER" disabled>Placement Officer — admin-provisioned</option>
-                </select>
-                <span className="mt-1 block text-xs text-[var(--text-muted)]">Placement Officer accounts are provisioned by an administrator.</span>
-              </label>
+              <p className="rounded-lg border border-[var(--hairline)] bg-[#fcfbf8] px-3 py-2 text-xs leading-5 text-[var(--text-secondary)]">
+                New accounts are registered as students. Employer and Placement Officer accounts are provisioned separately.
+              </p>
             </>
           )}
           <label className="block text-sm text-[var(--text-secondary)]">Email
