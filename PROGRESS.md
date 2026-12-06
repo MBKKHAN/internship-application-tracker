@@ -14,7 +14,7 @@
 ## Backend Modules (Slice-by-Slice + Per-Module Pytest)
 - [x] Module B1: Core Config, DB Session, Base Model & Health/Readiness (`/health`, `/ready`) + `pytest`
 - [x] Module B2: Auth Module (`User` model, schemas, password hashing, JWT/session, auth routes) + `pytest`
-- [ ] Module B3: Applications & Company Profile Module (models, FKs, CRUD, status transitions, ownership checks) + `pytest`
+- [x] Module B3: Applications & Company Profile Module (models, FKs, CRUD, status transitions, ownership checks) + `pytest`
 - [ ] Module B4: Alembic Migrations & Idempotent `app.seed` + `pytest`
 - [ ] Module B5: AI / Insights Module & Docker Compose / Env Wiring + `pytest`
 
@@ -25,7 +25,7 @@
 - [ ] Module F4: Application Detail Drawer, Filters/Search, Create/Edit Modal & AI Helper Panel
 
 ## Handoff Notes (Update Whenever Model Stops or Task Is Partial)
-- Current Module: Module B2 completed
-- Files Touched: `backend/app/core/config.py`, `backend/app/main.py`, `backend/app/modules/auth/models.py`, `backend/app/modules/auth/passwords.py`, `backend/app/modules/auth/tokens.py`, `backend/app/modules/auth/schemas.py`, `backend/app/modules/auth/dependencies.py`, `backend/app/modules/auth/router.py`, `backend/app/modules/auth/__init__.py`, `backend/app/modules/__init__.py`, and `backend/tests/test_b2_auth.py`
-- Unfinished / Partial Items: None for Module B2
-- Last Command & Result: `pytest -v backend/tests/test_b2_auth.py` — 9 passed, 1 third-party Starlette deprecation warning
+- Current Module: Module B3 completed
+- Files Touched: `backend/app/main.py`, `backend/app/modules/applications/models.py`, `backend/app/modules/applications/schemas.py`, `backend/app/modules/applications/router.py`, `backend/app/modules/applications/__init__.py`, and `backend/tests/test_b3_applications.py`
+- Unfinished / Partial Items: None for Module B3
+- Last Command & Result: `pytest -v backend/tests/test_b3_applications.py` — 7 passed, 1 third-party Starlette deprecation warning

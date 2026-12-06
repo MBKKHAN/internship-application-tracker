@@ -8,11 +8,13 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import get_settings
 from backend.app.db.session import get_db
 from backend.app.modules.auth.router import router as auth_router
+from backend.app.modules.applications.router import router as applications_router
 from backend.app.schemas.health import HealthResponse, ReadinessResponse
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name)
 app.include_router(auth_router, prefix="/api/v1/auth")
+app.include_router(applications_router, prefix="/api/v1/applications")
 
 
 @app.get("/health", response_model=HealthResponse, tags=["system"])
