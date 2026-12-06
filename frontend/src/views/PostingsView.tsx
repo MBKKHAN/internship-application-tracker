@@ -16,10 +16,10 @@ import { useAuth } from '../auth/AuthContext'
 
 const statusClass: Record<Posting['approval_status'], string> = {
   DRAFT: 'border-[var(--hairline)] bg-white/[0.03] text-[var(--text-secondary)]',
-  PENDING: 'border-amber-300/25 bg-amber-300/[0.08] text-[var(--accent-amber)]',
-  APPROVED: 'border-emerald-300/25 bg-emerald-300/[0.08] text-[var(--accent-emerald)]',
-  REJECTED: 'border-rose-300/25 bg-rose-300/[0.08] text-[var(--accent-rose)]',
-  CLOSED: 'border-rose-300/25 bg-rose-300/[0.08] text-[var(--accent-rose)]',
+  PENDING: 'border-amber-700/20 bg-amber-700/[0.06] text-[var(--accent-amber)]',
+  APPROVED: 'border-emerald-800/20 bg-emerald-800/[0.06] text-[var(--accent-emerald)]',
+  REJECTED: 'border-rose-800/20 bg-rose-800/[0.05] text-[var(--accent-rose)]',
+  CLOSED: 'border-rose-800/20 bg-rose-800/[0.05] text-[var(--accent-rose)]',
 }
 
 function PostingStatusBadge({ status }: { status: Posting['approval_status'] }) {
@@ -94,16 +94,16 @@ function StudentPostings() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <label className="relative text-xs text-[var(--text-muted)]">Search
           <Search size={14} className="absolute left-3 top-[34px] text-[var(--text-muted)]" aria-hidden="true" />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Title, company, details" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] pl-9 pr-3 text-sm text-[var(--text-primary)]" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Title, company, details" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white pl-9 pr-3 text-sm text-[var(--text-primary)]" />
         </label>
         <label className="text-xs text-[var(--text-muted)]">Category
-          <input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Any category" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-sm text-[var(--text-primary)]" />
+          <input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Any category" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]" />
         </label>
         <label className="text-xs text-[var(--text-muted)]">Work mode
-          <input value={workMode} onChange={(event) => setWorkMode(event.target.value)} placeholder="Remote, hybrid…" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-sm text-[var(--text-primary)]" />
+          <input value={workMode} onChange={(event) => setWorkMode(event.target.value)} placeholder="Remote, hybrid…" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]" />
         </label>
         <label className="text-xs text-[var(--text-muted)]">Location
-          <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Any location" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-sm text-[var(--text-primary)]" />
+          <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Any location" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]" />
         </label>
       </div>
       {resource.loading && <p className="text-sm text-[var(--text-muted)]">Loading approved postings…</p>}
@@ -128,7 +128,7 @@ function StudentPostings() {
             </div>
             <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--hairline)] pt-4">
               <button type="button" disabled={busyId === posting.id} onClick={() => void savePosting(posting)} className="h-9 rounded-lg border border-[var(--hairline-strong)] px-3 text-xs text-[var(--text-primary)] disabled:opacity-50">Save posting</button>
-              <button type="button" disabled={!posting.can_apply || busyId === posting.id} onClick={() => void apply(posting)} title={posting.can_apply ? 'Apply to this posting' : 'No seats are currently available'} className="h-9 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.07] px-3 text-xs text-[var(--accent-emerald)] disabled:cursor-not-allowed disabled:opacity-40">Apply</button>
+              <button type="button" disabled={!posting.can_apply || busyId === posting.id} onClick={() => void apply(posting)} title={posting.can_apply ? 'Apply to this posting' : 'No seats are currently available'} className="h-9 rounded-lg border border-emerald-800/20 bg-emerald-800/[0.06] px-3 text-xs text-[var(--accent-emerald)] disabled:cursor-not-allowed disabled:opacity-40">Apply</button>
             </div>
           </GlassCard>
         ))}
@@ -187,43 +187,43 @@ function PostingEditor({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border border-[var(--hairline)] bg-[#0b111a] p-4">
+    <form onSubmit={submit} className="space-y-4 rounded-xl border border-[var(--hairline)] bg-[#fcfbf8] p-4">
       {!initial && (
         <label className="block text-sm text-[var(--text-secondary)]">Company
-          <select required value={companyId} onChange={(event) => setCompanyId(Number(event.target.value))} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3">
+          <select required value={companyId} onChange={(event) => setCompanyId(Number(event.target.value))} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3">
             {companies.map((company) => <option key={company.id} value={company.id}>{company.company_name}</option>)}
           </select>
         </label>
       )}
       <div className="grid gap-4 md:grid-cols-2">
         <label className="text-sm text-[var(--text-secondary)]">Role title
-          <input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
         <label className="text-sm text-[var(--text-secondary)]">Total seats
-          <input required type="number" min={1} value={seats} onChange={(event) => setSeats(Number(event.target.value))} className="tabular mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input required type="number" min={1} value={seats} onChange={(event) => setSeats(Number(event.target.value))} className="tabular mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
         <label className="text-sm text-[var(--text-secondary)]">Deadline
-          <input type="datetime-local" value={deadline} onChange={(event) => setDeadline(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input type="datetime-local" value={deadline} onChange={(event) => setDeadline(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
         <label className="text-sm text-[var(--text-secondary)]">Work mode
-          <input maxLength={60} value={workMode} onChange={(event) => setWorkMode(event.target.value)} placeholder="Remote / Hybrid / On-site" className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input maxLength={60} value={workMode} onChange={(event) => setWorkMode(event.target.value)} placeholder="Remote / Hybrid / On-site" className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
         <label className="text-sm text-[var(--text-secondary)]">Category
-          <input maxLength={120} value={category} onChange={(event) => setCategory(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input maxLength={120} value={category} onChange={(event) => setCategory(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
         <label className="text-sm text-[var(--text-secondary)]">Location
-          <input maxLength={200} value={location} onChange={(event) => setLocation(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input maxLength={200} value={location} onChange={(event) => setLocation(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
         <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Description
-          <textarea required rows={4} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3 py-2" />
+          <textarea required rows={4} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2" />
         </label>
         <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Requirements (comma separated)
-          <input value={requirements} onChange={(event) => setRequirements(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input value={requirements} onChange={(event) => setRequirements(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
       </div>
       {error && <p role="alert" className="text-sm text-[var(--accent-rose)]">{error}</p>}
       <div className="flex gap-2">
-        <button disabled={saving || (!initial && companies.length === 0)} className="h-10 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-4 text-sm text-[var(--accent-amber)] disabled:opacity-50">{saving ? 'Saving…' : initial ? 'Save changes' : 'Submit for approval'}</button>
+        <button disabled={saving || (!initial && companies.length === 0)} className="h-10 rounded-lg border border-amber-800/20 bg-amber-800/[0.06] px-4 text-sm text-[var(--accent-amber)] disabled:opacity-50">{saving ? 'Saving…' : initial ? 'Save changes' : 'Submit for approval'}</button>
         <button type="button" onClick={onCancel} className="h-10 rounded-lg border border-[var(--hairline)] px-4 text-sm text-[var(--text-secondary)]">Cancel</button>
       </div>
     </form>
@@ -279,7 +279,7 @@ function EmployerPostings() {
           <h2 className="mt-1 text-2xl font-semibold tracking-tight">Internship postings</h2>
           <p className="mt-2 text-sm text-[var(--text-secondary)]">Edits to approved postings return them to review.</p>
         </div>
-        {editing === undefined && <button type="button" onClick={() => { setError(null); setEditing(null) }} className="flex h-10 items-center gap-2 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-3.5 text-sm text-[var(--accent-amber)]"><Plus size={16} aria-hidden="true" />New posting</button>}
+        {editing === undefined && <button type="button" onClick={() => { setError(null); setEditing(null) }} className="flex h-10 items-center gap-2 rounded-lg border border-amber-800/20 bg-amber-800/[0.06] px-3.5 text-sm text-[var(--accent-amber)]"><Plus size={16} aria-hidden="true" />New posting</button>}
       </header>
       {(error || postings.error || companies.error) && <p role="alert" className="text-sm text-[var(--accent-rose)]">{error ?? postings.error ?? companies.error}</p>}
       {editing !== undefined && (
@@ -302,7 +302,7 @@ function EmployerPostings() {
             {posting.approval_status === 'REJECTED' && <p className="mt-3 text-xs text-[var(--accent-rose)]">Review feedback is available in your company/posting review record.</p>}
             <div className="mt-4 flex gap-2 border-t border-[var(--hairline)] pt-4">
               <button type="button" onClick={() => { setError(null); setEditing(posting) }} className="h-9 rounded-lg border border-[var(--hairline-strong)] px-3 text-xs text-[var(--text-primary)]">Edit</button>
-              {posting.approval_status === 'APPROVED' && <button type="button" disabled={busyId === posting.id} onClick={() => void toggleOpen(posting)} className={`h-9 rounded-lg border px-3 text-xs disabled:opacity-50 ${posting.is_open ? 'border-rose-300/20 text-[var(--accent-rose)]' : 'border-emerald-300/20 text-[var(--accent-emerald)]'}`}>{posting.is_open ? 'Close posting' : 'Open posting'}</button>}
+              {posting.approval_status === 'APPROVED' && <button type="button" disabled={busyId === posting.id} onClick={() => void toggleOpen(posting)} className={`h-9 rounded-lg border px-3 text-xs disabled:opacity-50 ${posting.is_open ? 'border-rose-800/20 text-[var(--accent-rose)]' : 'border-emerald-800/20 text-[var(--accent-emerald)]'}`}>{posting.is_open ? 'Close posting' : 'Open posting'}</button>}
               <span className="ml-auto self-center text-[11px] text-[var(--text-muted)]">{posting.is_open ? 'Open' : 'Closed'}</span>
             </div>
           </GlassCard>

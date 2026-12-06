@@ -10,6 +10,7 @@ export function PipelineOverview() {
   const interviewCount = applications.filter((item) => item.status === 'interview').length
   const offerCount = applications.filter((item) => item.status === 'offer').length
   const recent = applications.slice(0, 5)
+  const nextInterview = applications.find((item) => item.status === 'interview')
   const companyName = (companyId: number | null) => companies.find((item) => item.id === companyId)?.name ?? 'Independent'
 
   return (
@@ -32,7 +33,7 @@ export function PipelineOverview() {
           </div>
           <div className="mt-5 divide-y divide-[var(--hairline)]">
             {loading && <p className="py-6 text-sm text-[var(--text-muted)]">Loading application movement...</p>}
-            {!loading && error && <p role="alert" className="py-6 text-sm text-[#d5adb5]">{error}</p>}
+            {!loading && error && <p role="alert" className="py-6 text-sm text-[var(--accent-rose)]">{error}</p>}
             {!loading && !error && recent.map((application) => (
               <div key={application.id} className="flex items-center justify-between gap-4 py-4">
                 <div><p className="text-sm font-medium">{companyName(application.company_id)}</p><p className="mt-1 text-xs text-[var(--text-muted)]">{application.role}</p></div>
@@ -43,11 +44,17 @@ export function PipelineOverview() {
           </div>
         </GlassCard>
         <GlassCard className="p-5 md:p-6">
-          <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">Next milestone</p>
-          <div className="mt-5 flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--hairline)] bg-cyan-100/[0.05] text-[var(--accent-cyan)]"><CalendarDays size={20} aria-hidden="true" /></div>
-          <h3 className="mt-5 text-lg font-semibold">Technical interview</h3>
-          <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">Northstar Labs · 09 December, 14:30</p>
-          <button type="button" className="quiet-transition mt-6 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white/[0.035] text-sm text-[var(--text-primary)]">Open schedule</button>
+          <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">Interview milestone</p>
+          <div className="mt-5 flex h-12 w-12 items-center justify-center rounded-xl border border-amber-700/20 bg-amber-700/[0.05] text-[var(--accent-amber)]"><CalendarDays size={20} aria-hidden="true" /></div>
+          <h3 className="mt-5 text-lg font-semibold">{nextInterview ? 'Interview stage active' : 'No interviews yet'}</h3>
+          <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
+            {nextInterview
+              ? `${companyName(nextInterview.company_id)} · ${nextInterview.role}`
+              : 'Your next interview-stage application will appear here.'}
+          </p>
+          <p className="tabular mt-5 border-t border-[var(--hairline)] pt-4 text-xs text-[var(--text-muted)]">
+            {interviewCount === 0 ? '0 applications at interview stage' : `${interviewCount} ${interviewCount === 1 ? 'application' : 'applications'} at interview stage`}
+          </p>
         </GlassCard>
       </div>
     </div>

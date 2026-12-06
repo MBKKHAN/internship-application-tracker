@@ -15,9 +15,9 @@ import { useAuth } from '../auth/AuthContext'
 import { useAsyncResource } from '../data/useAsyncResource'
 
 const approvalStyles: Record<ApprovalStatus, string> = {
-  PENDING: 'border-amber-300/25 bg-amber-300/[0.08] text-[var(--accent-amber)]',
-  APPROVED: 'border-emerald-300/25 bg-emerald-300/[0.08] text-[var(--accent-emerald)]',
-  REJECTED: 'border-rose-300/25 bg-rose-300/[0.08] text-[var(--accent-rose)]',
+  PENDING: 'border-amber-700/20 bg-amber-700/[0.06] text-[var(--accent-amber)]',
+  APPROVED: 'border-emerald-800/20 bg-emerald-800/[0.06] text-[var(--accent-emerald)]',
+  REJECTED: 'border-rose-800/20 bg-rose-800/[0.05] text-[var(--accent-rose)]',
 }
 
 function ApprovalBadge({ status }: { status: ApprovalStatus }) {
@@ -29,8 +29,8 @@ function ApprovalBadge({ status }: { status: ApprovalStatus }) {
 }
 
 function Feedback({ error, success }: { error: string | null; success?: string | null }) {
-  if (error) return <p role="alert" className="rounded-lg border border-rose-300/20 bg-rose-300/[0.06] px-3 py-2 text-sm text-[var(--accent-rose)]">{error}</p>
-  if (success) return <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[0.06] px-3 py-2 text-sm text-[var(--accent-emerald)]">{success}</p>
+  if (error) return <p role="alert" className="rounded-lg border border-rose-800/20 bg-rose-50 px-3 py-2 text-sm text-[var(--accent-rose)]">{error}</p>
+  if (success) return <p role="status" className="rounded-lg border border-emerald-800/20 bg-emerald-50 px-3 py-2 text-sm text-[var(--accent-emerald)]">{success}</p>
   return null
 }
 
@@ -101,33 +101,33 @@ function StudentProfileForm() {
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">Your profile</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">Keep your current academic and portfolio details up to date.</p>
       </header>
-      <p className="rounded-xl border border-amber-300/20 bg-amber-300/[0.05] px-4 py-3 text-sm leading-6 text-[var(--accent-amber)]">
+      <p className="rounded-xl border border-amber-700/20 bg-amber-700/[0.045] px-4 py-3 text-sm leading-6 text-[var(--accent-amber)]">
         Profile edits never change a CV snapshot already frozen on an application (BR02).
       </p>
       <GlassCard className="p-5 md:p-7">
         {resource.loading && !resource.data ? <p className="text-sm text-[var(--text-muted)]">Loading profile…</p> : (
           <form onSubmit={submit} className="grid gap-5 md:grid-cols-2">
             <label className="text-sm text-[var(--text-secondary)]">University ID
-              <input value={form.university_id ?? ''} maxLength={80} onChange={(event) => setField('university_id', event.target.value || null)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-[var(--text-primary)]" />
+              <input value={form.university_id ?? ''} maxLength={80} onChange={(event) => setField('university_id', event.target.value || null)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
             </label>
             <label className="text-sm text-[var(--text-secondary)]">Department
-              <input value={form.department ?? ''} maxLength={200} onChange={(event) => setField('department', event.target.value || null)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-[var(--text-primary)]" />
+              <input value={form.department ?? ''} maxLength={200} onChange={(event) => setField('department', event.target.value || null)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
             </label>
             <label className="text-sm text-[var(--text-secondary)]">Graduation year
-              <input type="number" min={1900} max={2200} value={form.graduation_year ?? ''} onChange={(event) => setField('graduation_year', event.target.value ? Number(event.target.value) : null)} className="tabular mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-[var(--text-primary)]" />
+              <input type="number" min={1900} max={2200} value={form.graduation_year ?? ''} onChange={(event) => setField('graduation_year', event.target.value ? Number(event.target.value) : null)} className="tabular mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
             </label>
             <label className="text-sm text-[var(--text-secondary)]">Portfolio URL
-              <input type="url" value={form.portfolio_url ?? ''} onChange={(event) => setField('portfolio_url', event.target.value || null)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-[var(--text-primary)]" />
+              <input type="url" value={form.portfolio_url ?? ''} onChange={(event) => setField('portfolio_url', event.target.value || null)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
             </label>
             <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Skills (comma separated)
-              <input value={form.skills_json.join(', ')} maxLength={2000} onChange={(event) => setField('skills_json', event.target.value.split(',').map((skill) => skill.trim()).filter(Boolean))} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-[var(--text-primary)]" />
+              <input value={form.skills_json.join(', ')} maxLength={2000} onChange={(event) => setField('skills_json', event.target.value.split(',').map((skill) => skill.trim()).filter(Boolean))} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
             </label>
             <label className="text-sm text-[var(--text-secondary)] md:col-span-2">CV summary
-              <textarea rows={4} maxLength={5000} value={form.cv_summary ?? ''} onChange={(event) => setField('cv_summary', event.target.value || null)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 py-2.5 text-[var(--text-primary)]" />
+              <textarea rows={4} maxLength={5000} value={form.cv_summary ?? ''} onChange={(event) => setField('cv_summary', event.target.value || null)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2.5 text-[var(--text-primary)]" />
             </label>
             <div className="space-y-3 md:col-span-2">
               <Feedback error={resource.error} success={success} />
-              <button type="submit" disabled={saving || resource.loading} className="quiet-transition flex h-11 items-center gap-2 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-4 text-sm font-medium text-[var(--accent-amber)] disabled:opacity-50">
+              <button type="submit" disabled={saving || resource.loading} className="quiet-transition flex h-11 items-center gap-2 rounded-lg border border-amber-800/20 bg-amber-800/[0.06] px-4 text-sm font-medium text-[var(--accent-amber)] disabled:opacity-50">
                 <Save size={16} aria-hidden="true" />{saving ? 'Saving…' : 'Save student profile'}
               </button>
             </div>
@@ -175,27 +175,27 @@ function CompanyProfileForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border border-[var(--hairline)] bg-[#0b111a] p-4">
+    <form onSubmit={submit} className="space-y-4 rounded-xl border border-[var(--hairline)] bg-[#fcfbf8] p-4">
       <div className="grid gap-4 md:grid-cols-2">
         <label className="text-sm text-[var(--text-secondary)]">Company name
-          <input required minLength={1} maxLength={200} value={companyName} onChange={(event) => setCompanyName(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input required minLength={1} maxLength={200} value={companyName} onChange={(event) => setCompanyName(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
         <label className="text-sm text-[var(--text-secondary)]">Industry
-          <input maxLength={150} value={industry} onChange={(event) => setIndustry(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input maxLength={150} value={industry} onChange={(event) => setIndustry(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
         <label className="text-sm text-[var(--text-secondary)]">Website
-          <input type="url" value={website} onChange={(event) => setWebsite(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input type="url" value={website} onChange={(event) => setWebsite(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
         <label className="text-sm text-[var(--text-secondary)]">Location
-          <input maxLength={200} value={location} onChange={(event) => setLocation(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+          <input maxLength={200} value={location} onChange={(event) => setLocation(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
         </label>
         <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Description
-          <textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3 py-2" />
+          <textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2" />
         </label>
       </div>
       {error && <p role="alert" className="text-sm text-[var(--accent-rose)]">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button disabled={saving} className="h-10 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-4 text-sm text-[var(--accent-amber)] disabled:opacity-50">{saving ? 'Saving…' : initial ? 'Save changes' : 'Create company'}</button>
+        <button disabled={saving} className="h-10 rounded-lg border border-amber-800/20 bg-amber-800/[0.06] px-4 text-sm text-[var(--accent-amber)] disabled:opacity-50">{saving ? 'Saving…' : initial ? 'Save changes' : 'Create company'}</button>
         <button type="button" onClick={onCancel} className="h-10 rounded-lg border border-[var(--hairline)] px-4 text-sm text-[var(--text-secondary)]">Cancel</button>
       </div>
     </form>
@@ -230,7 +230,7 @@ function EmployerProfiles() {
           <h2 className="mt-1 text-2xl font-semibold tracking-tight">Company profiles</h2>
         </div>
         {editing === undefined && (
-          <button type="button" onClick={() => { setSuccess(null); setEditing(null) }} className="flex h-10 items-center gap-2 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-3.5 text-sm text-[var(--accent-amber)]">
+          <button type="button" onClick={() => { setSuccess(null); setEditing(null) }} className="flex h-10 items-center gap-2 rounded-lg border border-amber-800/20 bg-amber-800/[0.06] px-3.5 text-sm text-[var(--accent-amber)]">
             <Plus size={16} aria-hidden="true" /> Add company
           </button>
         )}
@@ -254,7 +254,7 @@ function EmployerProfiles() {
               <ApprovalBadge status={company.approval_status} />
             </div>
             {company.review_notes && (
-              <p className="mt-4 rounded-lg border border-[var(--hairline)] bg-white/[0.025] px-3 py-2.5 text-sm leading-6 text-[var(--text-secondary)]">
+              <p className="mt-4 rounded-lg border border-[var(--hairline)] bg-[#f6f4ef] px-3 py-2.5 text-sm leading-6 text-[var(--text-secondary)]">
                 <span className="font-medium text-[var(--text-primary)]">Review notes: </span>{company.review_notes}
               </p>
             )}

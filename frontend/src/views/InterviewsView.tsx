@@ -17,8 +17,8 @@ function localDateTime(value?: string): string {
 
 function InterviewStatus({ status }: { status: Interview['status'] }) {
   const className = status === 'SCHEDULED'
-    ? 'border-emerald-300/25 bg-emerald-300/[0.08] text-[var(--accent-emerald)]'
-    : 'border-rose-300/25 bg-rose-300/[0.07] text-[var(--accent-rose)]'
+    ? 'border-emerald-800/20 bg-emerald-800/[0.06] text-[var(--accent-emerald)]'
+    : 'border-rose-800/20 bg-rose-800/[0.05] text-[var(--accent-rose)]'
   return <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-wide ${className}`}>{status}</span>
 }
 
@@ -121,17 +121,17 @@ function InterviewsWorkspace({ role }: { role: 'STUDENT' | 'EMPLOYER' }) {
       <GlassCard className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
         {student ? (
           <label className="flex-1 text-xs text-[var(--text-muted)]">Application
-            <select value={applicationId} onChange={(event) => setApplicationId(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-sm text-[var(--text-primary)]">
+            <select value={applicationId} onChange={(event) => setApplicationId(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]">
               <option value="">Select an application</option>
               {applications.map((item) => <option key={item.id} value={item.id}>{item.role} · #{item.id}</option>)}
             </select>
           </label>
         ) : (
           <label className="flex-1 text-xs text-[var(--text-muted)]">Application ID
-            <input type="number" min={1} value={applicationId} onChange={(event) => setApplicationId(event.target.value)} placeholder="Enter an application ID" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-sm text-[var(--text-primary)]" />
+            <input type="number" min={1} value={applicationId} onChange={(event) => setApplicationId(event.target.value)} placeholder="Enter an application ID" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]" />
           </label>
         )}
-        {role === 'EMPLOYER' && id && <button type="button" onClick={startNew} className="flex h-10 items-center justify-center gap-2 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-4 text-sm text-[var(--accent-amber)]"><CalendarClock size={15} aria-hidden="true" />Schedule interview</button>}
+        {role === 'EMPLOYER' && id && <button type="button" onClick={startNew} className="flex h-10 items-center justify-center gap-2 rounded-lg border border-amber-800/20 bg-amber-800/[0.06] px-4 text-sm text-[var(--accent-amber)]"><CalendarClock size={15} aria-hidden="true" />Schedule interview</button>}
       </GlassCard>
       {student && applications.length === 0 && <p className="text-sm text-[var(--text-muted)]">No applications are available to review.</p>}
       {application && <p className="text-xs text-[var(--text-muted)]">Application #{application.id} · {application.role}</p>}
@@ -144,17 +144,17 @@ function InterviewsWorkspace({ role }: { role: 'STUDENT' | 'EMPLOYER' }) {
           <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
             <div className="md:col-span-2"><h3 className="font-semibold">{rescheduling ? 'Reschedule interview' : 'Schedule interview'}</h3><p className="mt-1 text-xs text-[var(--text-muted)]">The existing interview will be preserved as cancelled when rescheduled.</p></div>
             <label className="text-sm text-[var(--text-secondary)]">Date and time
-              <input required type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+              <input required type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
             </label>
             <label className="text-sm text-[var(--text-secondary)]">Mode or meeting link
-              <input required maxLength={1000} value={modeOrLink} onChange={(event) => setModeOrLink(event.target.value)} placeholder="Video link or meeting location" className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+              <input required maxLength={1000} value={modeOrLink} onChange={(event) => setModeOrLink(event.target.value)} placeholder="Video link or meeting location" className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3" />
             </label>
             <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Meeting notes
-              <textarea rows={3} value={meetingNotes} onChange={(event) => setMeetingNotes(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3 py-2" />
+              <textarea rows={3} value={meetingNotes} onChange={(event) => setMeetingNotes(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2" />
             </label>
             {mutationError && <p role="alert" className="text-sm text-[var(--accent-rose)] md:col-span-2">{mutationError}</p>}
             <div className="flex gap-2 md:col-span-2">
-              <button disabled={busy} className="h-10 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-4 text-sm text-[var(--accent-amber)] disabled:opacity-50">{busy ? 'Saving…' : rescheduling ? 'Confirm reschedule' : 'Confirm schedule'}</button>
+              <button disabled={busy} className="h-10 rounded-lg border border-amber-800/20 bg-amber-800/[0.06] px-4 text-sm text-[var(--accent-amber)] disabled:opacity-50">{busy ? 'Saving…' : rescheduling ? 'Confirm reschedule' : 'Confirm schedule'}</button>
               <button type="button" onClick={() => setEditorOpen(false)} className="h-10 rounded-lg border border-[var(--hairline)] px-4 text-sm text-[var(--text-secondary)]">Close</button>
             </div>
           </form>
@@ -172,7 +172,7 @@ function InterviewsWorkspace({ role }: { role: 'STUDENT' | 'EMPLOYER' }) {
             {!student && item.status === 'SCHEDULED' && (
               <div className="mt-4 flex gap-2 border-t border-[var(--hairline)] pt-4">
                 <button type="button" disabled={busy} onClick={() => startReschedule(item)} className="flex h-9 items-center gap-1.5 rounded-lg border border-[var(--hairline-strong)] px-3 text-xs text-[var(--text-primary)] disabled:opacity-50"><RefreshCw size={13} aria-hidden="true" />Reschedule</button>
-                <button type="button" disabled={busy} onClick={() => void cancel(item)} className="flex h-9 items-center gap-1.5 rounded-lg border border-rose-300/20 px-3 text-xs text-[var(--accent-rose)] disabled:opacity-50"><XCircle size={13} aria-hidden="true" />Cancel</button>
+                <button type="button" disabled={busy} onClick={() => void cancel(item)} className="flex h-9 items-center gap-1.5 rounded-lg border border-rose-800/20 px-3 text-xs text-[var(--accent-rose)] disabled:opacity-50"><XCircle size={13} aria-hidden="true" />Cancel</button>
               </div>
             )}
           </GlassCard>

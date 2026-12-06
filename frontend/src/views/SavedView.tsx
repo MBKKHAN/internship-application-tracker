@@ -8,10 +8,10 @@ import { useAsyncResource } from '../data/useAsyncResource'
 import { useAuth } from '../auth/AuthContext'
 
 function availability(posting: SavedPosting): { label: string; tone: string } {
-  if (posting.is_expired) return { label: 'Expired', tone: 'border-rose-300/25 bg-rose-300/[0.07] text-[var(--accent-rose)]' }
-  if (!posting.is_open) return { label: 'Closed', tone: 'border-rose-300/25 bg-rose-300/[0.07] text-[var(--accent-rose)]' }
-  if (posting.remaining_seats === 0) return { label: 'Full', tone: 'border-amber-300/25 bg-amber-300/[0.07] text-[var(--accent-amber)]' }
-  return { label: 'Open', tone: 'border-emerald-300/25 bg-emerald-300/[0.07] text-[var(--accent-emerald)]' }
+  if (posting.is_expired) return { label: 'Expired', tone: 'border-rose-800/20 bg-rose-800/[0.05] text-[var(--accent-rose)]' }
+  if (!posting.is_open) return { label: 'Closed', tone: 'border-rose-800/20 bg-rose-800/[0.05] text-[var(--accent-rose)]' }
+  if (posting.remaining_seats === 0) return { label: 'Full', tone: 'border-amber-700/20 bg-amber-700/[0.06] text-[var(--accent-amber)]' }
+  return { label: 'Open', tone: 'border-emerald-800/20 bg-emerald-800/[0.06] text-[var(--accent-emerald)]' }
 }
 
 function StudentSavedView() {
@@ -94,12 +94,12 @@ function StudentSavedView() {
       </header>
       <GlassCard className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
         <label className="flex-1 text-xs text-[var(--text-muted)]">Add an approved posting
-          <select value={selectedPosting} onChange={(event) => setSelectedPosting(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-sm text-[var(--text-primary)]">
+          <select value={selectedPosting} onChange={(event) => setSelectedPosting(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]">
             <option value="">Select a posting</option>
             {unsavedPostings.map((posting) => <option key={posting.id} value={posting.id}>{posting.title} · {posting.company_name}</option>)}
           </select>
         </label>
-        <button type="button" disabled={!selectedPosting || busyId !== null || postings.loading} onClick={() => void add()} className="flex h-10 items-center justify-center gap-2 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-4 text-sm text-[var(--accent-amber)] disabled:opacity-40"><Bookmark size={15} aria-hidden="true" />Save posting</button>
+        <button type="button" disabled={!selectedPosting || busyId !== null || postings.loading} onClick={() => void add()} className="flex h-10 items-center justify-center gap-2 rounded-lg border border-amber-800/20 bg-amber-800/[0.06] px-4 text-sm text-[var(--accent-amber)] disabled:opacity-40"><Bookmark size={15} aria-hidden="true" />Save posting</button>
       </GlassCard>
       {(error || saved.error || postings.error) && <p role="alert" className="text-sm text-[var(--accent-rose)]">{error ?? saved.error ?? postings.error}</p>}
       {notice && <p role="status" className="text-sm text-[var(--accent-emerald)]">{notice}</p>}
@@ -121,7 +121,7 @@ function StudentSavedView() {
               </div>
               <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--hairline)] pt-4">
                 <button type="button" disabled={busyId === item.posting_id} onClick={() => void remove(item)} className="flex h-9 items-center gap-1.5 rounded-lg border border-[var(--hairline-strong)] px-3 text-xs text-[var(--text-secondary)] disabled:opacity-50"><Trash2 size={14} aria-hidden="true" />Remove</button>
-                <button type="button" disabled={!item.can_apply || busyId === item.posting_id} onClick={() => void apply(item)} title={item.can_apply ? 'Apply to this posting' : `Unavailable: ${state.label.toLowerCase()}`} className="h-9 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.07] px-3 text-xs text-[var(--accent-emerald)] disabled:cursor-not-allowed disabled:opacity-40">Apply</button>
+                <button type="button" disabled={!item.can_apply || busyId === item.posting_id} onClick={() => void apply(item)} title={item.can_apply ? 'Apply to this posting' : `Unavailable: ${state.label.toLowerCase()}`} className="h-9 rounded-lg border border-emerald-800/20 bg-emerald-800/[0.06] px-3 text-xs text-[var(--accent-emerald)] disabled:cursor-not-allowed disabled:opacity-40">Apply</button>
                 {!item.can_apply && <span className="self-center text-xs text-[var(--text-muted)]">{state.label === 'Open' ? 'No seats remain' : `Applications ${state.label.toLowerCase()}`}</span>}
               </div>
             </GlassCard>
