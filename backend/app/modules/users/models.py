@@ -18,7 +18,7 @@ class UserRole(str, Enum):
 
 
 class User(Base):
-    """Authenticated account; public registration creates students only."""
+    """Authenticated account; public registration permits students and employers only."""
 
     __tablename__ = "users"
 

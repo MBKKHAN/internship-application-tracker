@@ -1,5 +1,6 @@
 export type ApplicationStatus = 'saved' | 'applied' | 'assessment' | 'interview' | 'offer' | 'rejected' | 'withdrawn'
 export type UserRole = 'STUDENT' | 'EMPLOYER' | 'PLACEMENT_OFFICER'
+export type RegistrationRole = Exclude<UserRole, 'PLACEMENT_OFFICER'>
 export type PostingStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'CLOSED'
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 export type InterviewStatus = 'SCHEDULED' | 'CANCELLED'

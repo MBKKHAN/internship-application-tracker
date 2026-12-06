@@ -2,14 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import { apiClient } from '../api/client'
 import type { ApiError } from '../api/client'
-import type { AuthUser, TokenResponse } from '../api/types'
+import type { AuthUser, RegistrationRole, TokenResponse } from '../api/types'
 
 type AuthContextValue = {
   user: AuthUser | null
   loading: boolean
   sessionExpired: boolean
   login: (email: string, password: string) => Promise<void>
-  register: (fullName: string, email: string, password: string) => Promise<void>
+  register: (fullName: string, email: string, password: string, role: RegistrationRole) => Promise<void>
   logout: () => void
   dismissSessionExpired: () => void
 }
@@ -73,11 +73,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     fullName: string,
     email: string,
     password: string,
+    role: RegistrationRole,
   ) => {
     await apiClient.post<AuthUser>('/auth/register', {
       full_name: fullName,
       email,
       password,
+      role,
     })
     await persistLogin(email, password)
   }, [persistLogin])

@@ -16,6 +16,7 @@ from backend.app.modules.auth.schemas import (
     UserResponse,
 )
 from backend.app.modules.auth.tokens import create_access_token
+from backend.app.modules.users.models import UserRole
 
 router = APIRouter(tags=["authentication"])
 
@@ -40,6 +41,7 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_asyn
         email=email,
         hashed_password=hash_password(payload.password),
         full_name=payload.full_name.strip(),
+        role=UserRole(payload.role.value),
         is_active=True,
     )
     db.add(user)
