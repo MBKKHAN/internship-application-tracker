@@ -23,6 +23,7 @@ type WorkspaceContextValue = {
   transitionStatus: (id: number, status: ApplicationStatus) => Promise<Application>
   deleteApplication: (id: number) => Promise<void>
   createCompany: (payload: CompanyCreate) => Promise<CompanyProfile>
+  updateCompany: (id: number, payload: CompanyCreate) => Promise<CompanyProfile>
   findCompanies: (search?: string) => Promise<CompanyProfile[]>
 }
 
@@ -73,10 +74,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const transitionStatus = useCallback(async (id: number, status: ApplicationStatus) => {
-    const updated = await apiClient.patch<Application>(`/applications/${id}/status`, { status })
-    setApplications((current) => current.map((item) => item.id === id ? updated : item))
-    return updated
-  }, [])
+    const previous = applications.find((item) => item.id === id)
+    if (!previous) throw new Error('Application not found')
+    setApplications((current) => current.map((item) => (
+      item.id === id ? { ...item, status, updated_at: new Date().toISOString() } : item
+    )))
+    try {
+      const updated = await apiClient.patch<Application>(`/applications/${id}/status`, { status })
+      setApplications((current) => current.map((item) => item.id === id ? updated : item))
+      return updated
+    } catch (caught) {
+      setApplications((current) => current.map((item) => item.id === id ? previous : item))
+      throw caught
+    }
+  }, [applications])
 
   const deleteApplication = useCallback(async (id: number) => {
     await apiClient.delete<void>(`/applications/${id}`)
@@ -90,6 +101,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       return [...current, created].sort((a, b) => a.name.localeCompare(b.name))
     })
     return created
+  }, [])
+
+  const updateCompany = useCallback(async (id: number, payload: CompanyCreate) => {
+    const updated = await apiClient.patch<CompanyProfile>(`/applications/companies/${id}`, payload)
+    setCompanies((current) => current.map((item) => item.id === id ? updated : item)
+      .sort((a, b) => a.name.localeCompare(b.name)))
+    return updated
   }, [])
 
   const findCompanies = useCallback(async (search = '') => {
@@ -111,6 +129,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     transitionStatus,
     deleteApplication,
     createCompany,
+    updateCompany,
     findCompanies,
   }), [
     applications,
@@ -123,6 +142,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     transitionStatus,
     deleteApplication,
     createCompany,
+    updateCompany,
     findCompanies,
   ])
 
