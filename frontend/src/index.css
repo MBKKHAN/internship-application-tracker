@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-obsidian: #090d14;
+  --bg-slate: #0d131d;
+  --bg-surface: rgba(17, 25, 38, 0.78);
+  --hairline: rgba(177, 201, 225, 0.11);
+  --hairline-strong: rgba(177, 201, 225, 0.18);
+  --text-primary: #edf4f8;
+  --text-secondary: #9aa9b8;
+  --text-muted: #718093;
+  --accent-cyan: #82c9d6;
+  --accent-teal: #77bdb6;
+  --accent-periwinkle: #9da9d6;
+  --shadow-soft: 0 24px 64px rgba(0, 0, 0, 0.24);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-obsidian);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; min-height: 100%; background: var(--bg-obsidian); }
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 78% -10%, rgba(127, 162, 184, 0.09), transparent 32rem),
+    radial-gradient(circle at -10% 85%, rgba(105, 146, 158, 0.06), transparent 28rem),
+    var(--bg-obsidian);
+}
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+::selection { background: rgba(130, 201, 214, 0.22); color: var(--text-primary); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 999px; }
+.glass-panel {
+  border: 1px solid var(--hairline);
+  background: var(--bg-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-soft);
+}
+.tabular { font-variant-numeric: tabular-nums; }
+.quiet-transition {
+  transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+:focus-visible { outline: 2px solid rgba(130, 201, 214, 0.72); outline-offset: 3px; }
