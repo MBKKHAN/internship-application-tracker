@@ -24,6 +24,9 @@ from backend.app.modules.auth.dependencies import get_current_user
 from backend.app.modules.auth.models import User
 from backend.app.modules.companies.models import CompanyProfile
 from backend.app.modules.internship_postings.models import InternshipPosting
+from backend.app.modules.profiles.services.profiles import (
+    reset_company_profile_review_if_details_changed,
+)
 from backend.app.modules.users.models import UserRole
 
 router = APIRouter(tags=["applications"])
@@ -88,10 +91,9 @@ async def update_company(
     company = await db.get(CompanyProfile, company_id)
     if company is None:
         raise HTTPException(status_code=404, detail="Company not found")
-    if (
-        current_user.role is not UserRole.PLACEMENT_OFFICER
-        and company.owner_user_id != current_user.id
-    ):
+    if current_user.role not in {UserRole.EMPLOYER, UserRole.PLACEMENT_OFFICER}:
+        raise HTTPException(status_code=403, detail="Only employers may manage company profiles")
+    if current_user.role is UserRole.EMPLOYER and company.owner_user_id != current_user.id:
         raise HTTPException(status_code=403, detail="You do not manage this company")
     changes = payload.model_dump(exclude_unset=True)
     if "name" in changes and changes["name"] is not None:
@@ -107,6 +109,7 @@ async def update_company(
         if duplicate is not None:
             raise HTTPException(status_code=409, detail="A company with this name already exists")
         changes["name"] = name
+    reset_company_profile_review_if_details_changed(company, changes)
     for field, value in changes.items():
         setattr(company, field, value)
     await db.commit()

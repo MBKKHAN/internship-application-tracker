@@ -11,7 +11,12 @@ from backend.app.db.base import import_all_models
 from backend.app.db.session import get_async_db
 from backend.app.modules.auth.router import router as auth_router
 from backend.app.modules.applications.router import router as applications_router
+from backend.app.modules.approvals.routers.approvals import router as approvals_router
 from backend.app.schemas.health import HealthResponse, ReadinessResponse
+from backend.app.modules.interviews.routers.interviews import router as interviews_router
+from backend.app.modules.internship_postings.routers.postings import router as postings_router
+from backend.app.modules.profiles.routers.profiles import router as profiles_router
+from backend.app.modules.saved_internships.routers.saved import router as saved_router
 
 settings = get_settings()
 import_all_models()
@@ -27,6 +32,11 @@ app.add_middleware(
 )
 app.include_router(auth_router, prefix="/api/v1/auth")
 app.include_router(applications_router, prefix="/api/v1/applications")
+app.include_router(profiles_router, prefix="/api/v1/profiles")
+app.include_router(approvals_router, prefix="/api/v1/approvals")
+app.include_router(postings_router, prefix="/api/v1/postings")
+app.include_router(saved_router, prefix="/api/v1/saved")
+app.include_router(interviews_router, prefix="/api/v1/interviews")
 
 
 @app.get("/health", response_model=HealthResponse, tags=["system"])

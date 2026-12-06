@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from enum import Enum
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     Enum as SqlEnum,
@@ -14,7 +15,7 @@ from sqlalchemy import (
     String,
     Text,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, synonym
 
 from backend.app.db.base import Base
 
@@ -51,6 +52,16 @@ class InternshipPosting(Base):
     approved_by_user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
+    reviewed_by_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_internship_postings_reviewed_by_user_id_users",
+        ),
+        index=True,
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_notes: Mapped[str | None] = mapped_column(Text)
     title: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     requirements_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
@@ -66,6 +77,13 @@ class InternshipPosting(Base):
         index=True,
     )
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_open: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+        index=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
     )
@@ -75,3 +93,9 @@ class InternshipPosting(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
     )
+
+    total_seats = synonym("openings")
+    deadline = synonym("deadline_at")
+    approval_status = synonym("status")
+    work_mode: Mapped[str | None] = mapped_column(String(60))
+    category: Mapped[str | None] = mapped_column(String(120), index=True)

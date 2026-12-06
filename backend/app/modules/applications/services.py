@@ -52,6 +52,8 @@ async def _check_posting_is_open(
         raise _http_error(status.HTTP_404_NOT_FOUND, "Internship posting not found")
     if posting.status is not PostingStatus.APPROVED:
         raise _http_error(status.HTTP_409_CONFLICT, "Internship posting is not approved")
+    if not posting.is_open:
+        raise _http_error(status.HTTP_409_CONFLICT, "Internship posting is closed")
     now = datetime.now(timezone.utc)
     if posting.deadline_at is not None:
         deadline = posting.deadline_at
@@ -132,11 +134,15 @@ async def create_student_application(
         snapshot.update(
             {
                 "student_number": profile.student_number,
+                "university_id": profile.university_id,
                 "major": profile.major,
+                "department": profile.department,
                 "graduation_year": profile.graduation_year,
                 "skills": profile.skills_json,
                 "cv_url": profile.cv_url,
                 "cv_content": profile.cv_content_json,
+                "cv_summary": profile.cv_summary,
+                "portfolio_url": profile.portfolio_url,
             }
         )
 
@@ -266,6 +272,8 @@ async def approve_posting(
     db: AsyncSession,
     posting_id: int,
     placement_officer: User,
+    *,
+    review_notes: str | None = None,
 ) -> InternshipPosting:
     """Approve a posting only through the placement-officer capability."""
 
@@ -285,9 +293,14 @@ async def approve_posting(
                 status.HTTP_409_CONFLICT,
                 "Expired internship postings cannot be approved",
             )
+    reviewed_at = datetime.now(timezone.utc)
     posting.status = PostingStatus.APPROVED
+    posting.is_open = True
     posting.approved_by_user_id = placement_officer.id
-    posting.approved_at = datetime.now(timezone.utc)
+    posting.approved_at = reviewed_at
+    posting.reviewed_by_user_id = placement_officer.id
+    posting.reviewed_at = reviewed_at
+    posting.review_notes = review_notes
     await db.commit()
     await db.refresh(posting)
     return posting

@@ -16,6 +16,8 @@
 - [x] Module B2: Auth Module (`User` model, schemas, password hashing, JWT/session, auth routes) + `pytest`
 - [x] Module B3: Applications & Company Profile Module (models, FKs, CRUD, status transitions, ownership checks) + `pytest`
 - [x] Module B4: Async Alembic Migrations & Private Idempotent Officer Provisioning + `pytest`
+- [x] Profiles & Approvals: Student/employer profiles, officer-only company/posting reviews, migration, and focused `pytest`
+- [x] Module B6: Employer Postings, Student Saved Internships & Interview Scheduling + `pytest`
 - [ ] Module B5: AI / Insights Module & Docker Compose / Env Wiring + `pytest`
 
 ## Frontend Modules (Calm-Futuristic Design System + Per-Module Checks)
@@ -25,11 +27,11 @@
 - [ ] Module F4: Application Detail Drawer, Filters/Search, Create/Edit Modal & AI Helper Panel
 
 ## Deployment Modules
-- [x] Module D1: Dockerfiles, Persistent SQLite Compose Stack & Environment Documentation
+- [x] Module D1: Dockerfiles, Persistent PostgreSQL Compose Stack & Environment Documentation
 - [ ] Module D2: Production Deployment Hardening
 
 ## Handoff Notes (Update Whenever Model Stops or Task Is Partial)
-- Current Module: Phase 1 async backend foundation completed
-- Files Touched: Async database configuration/session and model registry; canonical models for users, student profiles, companies, internship postings, saved internships, applications, status history, employer feedback, interviews, reminder preferences/deliveries, and notifications; async auth/application routes; application business-rule services; Alembic configuration and initial migration; private officer provisioning CLI; PostgreSQL Compose wiring and `.env.example`; async backend fixtures and regression tests; `README.md`.
-- Unfinished / Partial Items: Posting/profile CRUD APIs and later AI, reminder, and frontend modules remain outside this phase. PostgreSQL runtime connectivity was not exercised; migration behavior was validated on SQLite.
-- Last Commands & Results: `pytest -v backend/tests` — 24 passed (one Starlette `TestClient`/httpx deprecation warning); SQLite Alembic upgrade/downgrade/upgrade and snapshot/history trigger checks — passed; `docker compose config` with validation-only environment values — passed.
+- Current Module: Employer Postings, Student Saved Internships & Interview Scheduling completed
+- Files Touched: Added `routers/`, `schemas/`, `services/`, and `repositories/` for postings, saved internships, and interviews; extended posting/interview models and application availability checks; registered routes in `main.py`; added workflow migration and focused API tests. This commit also includes the previously uncommitted profiles/approvals foundation.
+- Unfinished / Partial Items: AI/insights, reminders, and later frontend modules remain. PostgreSQL runtime connectivity was not exercised. Legacy applications migrated without historical CV data receive an empty frozen snapshot because the old schema stored no snapshot.
+- Last Commands & Results: `pytest -v backend/tests` — 33 passed (one Starlette `TestClient`/httpx deprecation warning); configured SQLite `alembic upgrade head` — applied through `61b1aa7293c1`; `alembic check` — no schema drift.

@@ -72,6 +72,7 @@ def test_reapply_after_withdrawal_and_frozen_snapshot(
                 description="Build software",
                 openings=2,
                 status=PostingStatus.APPROVED,
+                is_open=True,
             )
             db.add(posting)
             await db.commit()
@@ -242,6 +243,7 @@ def test_employer_rejection_feedback_is_optional_and_student_cannot_decide(
                 description="Role",
                 openings=1,
                 status=PostingStatus.APPROVED,
+                is_open=True,
             )
             db.add(posting)
             await db.commit()
