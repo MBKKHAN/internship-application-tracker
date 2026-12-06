@@ -36,3 +36,21 @@ export type TokenResponse = {
   access_token: string
   token_type: 'bearer'
 }
+
+export type ApplicationCreate = {
+  role: string
+  company_id: number | null
+  status: ApplicationStatus
+  notes: string | null
+  location: string | null
+  salary: number | null
+  link: string | null
+}
+
+export type ApplicationUpdate = Partial<Omit<ApplicationCreate, 'status'>>
+
+export type CompanyCreate = {
+  name: string
+  website: string | null
+  location: string | null
+}

@@ -1,19 +1,28 @@
 import { ArrowUpRight, CalendarDays } from 'lucide-react'
 import { GlassCard, MetricTile, StatusBadge } from '../components/primitives'
 import type { StatusTone } from '../components/primitives'
+import { useWorkspace } from '../data/WorkspaceContext'
 
 export function PipelineOverview() {
+  const { applications, companies, loading, error } = useWorkspace()
+  const activeStatuses = new Set(['applied', 'assessment', 'interview'])
+  const activeCount = applications.filter((item) => activeStatuses.has(item.status)).length
+  const interviewCount = applications.filter((item) => item.status === 'interview').length
+  const offerCount = applications.filter((item) => item.status === 'offer').length
+  const recent = applications.slice(0, 5)
+  const companyName = (companyId: number | null) => companies.find((item) => item.id === companyId)?.name ?? 'Independent'
+
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm text-[var(--text-secondary)]">Tuesday, 06 December</p>
+        <p className="tabular text-sm text-[var(--text-secondary)]">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: '2-digit', month: 'short' })}</p>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-[28px]">A steady pipeline, clearly held.</h2>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricTile label="Applications" value="18" detail="3 added this week" />
-        <MetricTile label="Active stages" value="07" detail="Across 5 companies" />
-        <MetricTile label="Interviews" value="02" detail="Next on 09 Dec" />
-        <MetricTile label="Offers" value="01" detail="Decision window open" />
+        <MetricTile label="Applications" value={applications.length.toString().padStart(2, '0')} detail="In your workspace" />
+        <MetricTile label="Active stages" value={activeCount.toString().padStart(2, '0')} detail={`Across ${new Set(applications.map((item) => item.company_id)).size} companies`} />
+        <MetricTile label="Interviews" value={interviewCount.toString().padStart(2, '0')} detail="Pipeline interviews" />
+        <MetricTile label="Offers" value={offerCount.toString().padStart(2, '0')} detail="Awaiting your decision" />
       </div>
       <div className="grid gap-4 xl:grid-cols-[1.35fr_0.65fr]">
         <GlassCard className="p-5 md:p-6">
@@ -22,16 +31,15 @@ export function PipelineOverview() {
             <button type="button" className="quiet-transition flex items-center gap-1.5 text-sm text-[var(--accent-cyan)]">View all <ArrowUpRight size={15} aria-hidden="true" /></button>
           </div>
           <div className="mt-5 divide-y divide-[var(--hairline)]">
-            {[
-              ['Northstar Labs', 'Backend Intern', 'interview'],
-              ['Cinder Works', 'Product Intern', 'applied'],
-              ['Helio Systems', 'Data Intern', 'assessment'],
-            ].map(([company, role, status]) => (
-              <div key={company} className="flex items-center justify-between gap-4 py-4">
-                <div><p className="text-sm font-medium">{company}</p><p className="mt-1 text-xs text-[var(--text-muted)]">{role}</p></div>
-                <StatusBadge status={status as StatusTone} />
+            {loading && <p className="py-6 text-sm text-[var(--text-muted)]">Loading application movement...</p>}
+            {!loading && error && <p role="alert" className="py-6 text-sm text-[#d5adb5]">{error}</p>}
+            {!loading && !error && recent.map((application) => (
+              <div key={application.id} className="flex items-center justify-between gap-4 py-4">
+                <div><p className="text-sm font-medium">{companyName(application.company_id)}</p><p className="mt-1 text-xs text-[var(--text-muted)]">{application.role}</p></div>
+                <StatusBadge status={application.status as StatusTone} />
               </div>
             ))}
+            {!loading && !error && recent.length === 0 && <p className="py-6 text-sm text-[var(--text-muted)]">No applications yet.</p>}
           </div>
         </GlassCard>
         <GlassCard className="p-5 md:p-6">
