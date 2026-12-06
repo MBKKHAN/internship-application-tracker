@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bookmark, Building2, CalendarClock, LayoutDashboard, Settings, TableProperties, UserRound, BriefcaseBusiness } from 'lucide-react'
 import { AppShell } from './components/AppShell'
 import { PipelineOverview } from './views/PipelineOverview'
@@ -29,10 +29,11 @@ const navigation: { id: NavigationView; label: string; icon: typeof LayoutDashbo
 function App() {
   const { user, loading } = useAuth()
   const [activeView, setActiveView] = useState<NavigationView>('overview')
-  const role = user?.role
-  const visibleNavigation = navigation.filter((item) => role
-    ? item.roles.includes(role)
-    : item.id === 'settings')
+  const actualRole = user?.role ?? 'STUDENT'
+  const [previewRole, setPreviewRole] = useState<UserRole | null>(null)
+  useEffect(() => setPreviewRole(null), [actualRole])
+  const role = previewRole ?? actualRole
+  const visibleNavigation = navigation.filter((item) => item.roles.includes(role))
   const visibleView = visibleNavigation.some((item) => item.id === activeView)
     ? activeView
     : visibleNavigation[0]?.id ?? 'settings'
@@ -63,6 +64,9 @@ function App() {
       onNavigate={setActiveView}
       title={viewTitle[visibleView]}
       profileIcon={<UserRound size={17} aria-hidden="true" />}
+      actualRole={actualRole}
+      displayRole={role}
+      onDisplayRoleChange={(nextRole) => setPreviewRole(nextRole === actualRole ? null : nextRole)}
     >
       {visibleView === 'overview' && <PipelineOverview />}
       {visibleView === 'applications' && <ApplicationsView />}
