@@ -24,8 +24,12 @@
 - [x] Module F3: Interactive Pipeline Board & Company Profile Directory
 - [ ] Module F4: Application Detail Drawer, Filters/Search, Create/Edit Modal & AI Helper Panel
 
+## Deployment Modules
+- [x] Module D1: Dockerfiles, Persistent SQLite Compose Stack & Environment Documentation
+- [ ] Module D2: Production Deployment Hardening
+
 ## Handoff Notes (Update Whenever Model Stops or Task Is Partial)
-- Current Module: Module F3 completed
-- Files Touched: `backend/app/modules/applications/router.py`, `backend/app/modules/applications/schemas.py`, `frontend/src/data/WorkspaceContext.tsx`, `frontend/src/views/ApplicationsView.tsx`, `frontend/src/views/CompaniesView.tsx`
-- Unfinished / Partial Items: None for Module F3
-- Last Commands & Results: `cd frontend && npx tsc --noEmit -p tsconfig.app.json` — passed; `cd frontend && npm run build` — passed; `pytest -v backend/tests/test_b3_applications.py` — 7 passed
+- Current Module: Module D1 completed
+- Files Touched: `backend/Dockerfile`, `backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/main.py`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml`, `.env.example`, `.dockerignore`, and `README.md`
+- Unfinished / Partial Items: None for Module D1
+- Last Command & Result: `SECRET_KEY=d1-validation-only-secret CORS_ORIGINS=http://localhost docker compose config` — passed and rendered both services and the persistent named volume
