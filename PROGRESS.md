@@ -19,13 +19,13 @@
 - [ ] Module B5: AI / Insights Module & Docker Compose / Env Wiring + `pytest`
 
 ## Frontend Modules (Calm-Futuristic Design System + Per-Module Checks)
-- [ ] Module F1: Calm-Futuristic Design System Tokens, Typography, Glass/Hairline Surfaces & App Shell
+- [x] Module F1: Calm-Futuristic Design System Tokens, Typography, Glass/Hairline Surfaces & App Shell
 - [ ] Module F2: Auth Flow (Login / Register / Session Handling) + checks
 - [ ] Module F3: Command/Tracker Dashboard, KPI Telemetry & Application Pipeline/Table
 - [ ] Module F4: Application Detail Drawer, Filters/Search, Create/Edit Modal & AI Helper Panel
 
 ## Handoff Notes (Update Whenever Model Stops or Task Is Partial)
-- Current Module: Module B3 completed
-- Files Touched: `backend/app/main.py`, `backend/app/modules/applications/models.py`, `backend/app/modules/applications/schemas.py`, `backend/app/modules/applications/router.py`, `backend/app/modules/applications/__init__.py`, and `backend/tests/test_b3_applications.py`
-- Unfinished / Partial Items: None for Module B3
-- Last Command & Result: `pytest -v backend/tests/test_b3_applications.py` — 7 passed, 1 third-party Starlette deprecation warning
+- Current Module: Module F1 completed
+- Files Touched: `backend/app/main.py`, `frontend/package.json`, `frontend/package-lock.json`, `frontend/tailwind.config.js`, `frontend/postcss.config.cjs`, `frontend/src/index.css`, `frontend/src/App.tsx`, `frontend/src/components/AppShell.tsx`, `frontend/src/components/primitives.tsx`, `frontend/src/views/*.tsx`, `frontend/src/api/client.ts`, `frontend/src/api/types.ts`, and Vite configuration/scaffold files
+- Unfinished / Partial Items: None for Module F1
+- Last Command & Result: `cd frontend && npx tsc --noEmit -p tsconfig.app.json && npm run build` — TypeScript check passed; Vite production build passed
