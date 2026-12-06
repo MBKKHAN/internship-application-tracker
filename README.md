@@ -32,6 +32,20 @@ A centralized web-based platform for **Internship Application Tracker** designed
 - External job-board integrations, automated candidate ranking, and built-in video interviews are out of scope.
 - Relies on data entered by students and employers, with external company verification handled by the placement office.
 
+## Docker Stack
+
+The backend, frontend, and a persistent SQLite volume can be started with one command.
+
+```bash
+cp .env.example .env
+# Replace SECRET_KEY in .env before starting the stack.
+docker compose up --build
+```
+
+Open `http://localhost` for the frontend. The API is available through `http://localhost/api/v1`, and direct backend health endpoints are `/health` and `/ready`.
+
+Stop the stack with `docker compose down`. Add `-v` to `docker compose down` only when you explicitly want to delete the named SQLite volume.
+
 ## Suggested Repository Layout
 ```text
 ├── backend/              # API, business logic, role/auth services, and notifications
