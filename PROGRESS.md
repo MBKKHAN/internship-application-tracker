@@ -20,12 +20,12 @@
 
 ## Frontend Modules (Calm-Futuristic Design System + Per-Module Checks)
 - [x] Module F1: Calm-Futuristic Design System Tokens, Typography, Glass/Hairline Surfaces & App Shell
-- [ ] Module F2: Auth Flow (Login / Register / Session Handling) + checks
+- [x] Module F2: Live Authentication & Application/Company Integration + checks
 - [ ] Module F3: Command/Tracker Dashboard, KPI Telemetry & Application Pipeline/Table
 - [ ] Module F4: Application Detail Drawer, Filters/Search, Create/Edit Modal & AI Helper Panel
 
 ## Handoff Notes (Update Whenever Model Stops or Task Is Partial)
-- Current Module: Module F1 completed
-- Files Touched: `backend/app/main.py`, `frontend/package.json`, `frontend/package-lock.json`, `frontend/tailwind.config.js`, `frontend/postcss.config.cjs`, `frontend/src/index.css`, `frontend/src/App.tsx`, `frontend/src/components/AppShell.tsx`, `frontend/src/components/primitives.tsx`, `frontend/src/views/*.tsx`, `frontend/src/api/client.ts`, `frontend/src/api/types.ts`, and Vite configuration/scaffold files
-- Unfinished / Partial Items: None for Module F1
+- Current Module: Module F2 completed
+- Files Touched: `backend/app/main.py`, `frontend/src/auth/AuthContext.tsx`, `frontend/src/data/WorkspaceContext.tsx`, `frontend/src/views/AuthView.tsx`, `frontend/src/views/PipelineOverview.tsx`, `frontend/src/views/ApplicationsView.tsx`, `frontend/src/views/CompaniesView.tsx`, `frontend/src/views/AuthSettingsView.tsx`, `frontend/src/components/ApplicationModal.tsx`, `frontend/src/api/client.ts`, `frontend/src/api/types.ts`, `frontend/src/App.tsx`, and `frontend/src/main.tsx`
+- Unfinished / Partial Items: None for Module F2
 - Last Command & Result: `cd frontend && npx tsc --noEmit -p tsconfig.app.json && npm run build` — TypeScript check passed; Vite production build passed

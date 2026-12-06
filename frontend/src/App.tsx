@@ -5,6 +5,8 @@ import { PipelineOverview } from './views/PipelineOverview'
 import { ApplicationsView } from './views/ApplicationsView'
 import { CompaniesView } from './views/CompaniesView'
 import { AuthSettingsView } from './views/AuthSettingsView'
+import { AuthView } from './views/AuthView'
+import { useAuth } from './auth/AuthContext'
 
 export type NavigationView = 'overview' | 'applications' | 'companies' | 'settings'
 
@@ -16,6 +18,7 @@ const navigation = [
 ]
 
 function App() {
+  const { user, loading } = useAuth()
   const [activeView, setActiveView] = useState<NavigationView>('overview')
   const viewTitle: Record<NavigationView, string> = {
     overview: 'Pipeline overview',
@@ -23,6 +26,15 @@ function App() {
     companies: 'Company profiles',
     settings: 'Account & settings',
   }
+
+  if (loading) {
+    return (
+      <main className="grid min-h-screen place-items-center">
+        <div className="glass-panel h-12 w-12 animate-pulse rounded-full" aria-label="Loading workspace" />
+      </main>
+    )
+  }
+  if (!user) return <AuthView />
 
   return (
     <AppShell

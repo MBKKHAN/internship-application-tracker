@@ -7,9 +7,14 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000
 
 export class ApiClient {
   private readonly baseUrl: string
+  private unauthorizedHandler: (() => void) | null = null
 
   constructor(baseUrl: string = API_BASE_URL) {
     this.baseUrl = baseUrl
+  }
+
+  setUnauthorizedHandler(handler: (() => void) | null): void {
+    this.unauthorizedHandler = handler
   }
 
   private getToken(): string | null {
@@ -30,6 +35,15 @@ export class ApiClient {
         detail = body.detail ?? detail
       } catch {
         detail = response.statusText || detail
+      }
+      if (
+        response.status === 401
+        && token
+        && !path.startsWith('/auth/login')
+        && !path.startsWith('/auth/register')
+      ) {
+        globalThis.localStorage?.removeItem('access_token')
+        this.unauthorizedHandler?.()
       }
       throw { status: response.status, detail } satisfies ApiError
     }
