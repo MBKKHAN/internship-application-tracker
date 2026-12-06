@@ -1,0 +1,284 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Plus, Save } from 'lucide-react'
+import type { ApiError } from '../api/client'
+import { workflowApi } from '../api/workflows'
+import type {
+  ApprovalStatus,
+  CompanyProfileInput,
+  EmployerCompanyProfile,
+  StudentProfile,
+  StudentProfileUpdate,
+} from '../api/types'
+import { GlassCard } from '../components/primitives'
+import { useAuth } from '../auth/AuthContext'
+import { useAsyncResource } from '../data/useAsyncResource'
+
+const approvalStyles: Record<ApprovalStatus, string> = {
+  PENDING: 'border-amber-300/25 bg-amber-300/[0.08] text-[var(--accent-amber)]',
+  APPROVED: 'border-emerald-300/25 bg-emerald-300/[0.08] text-[var(--accent-emerald)]',
+  REJECTED: 'border-rose-300/25 bg-rose-300/[0.08] text-[var(--accent-rose)]',
+}
+
+function ApprovalBadge({ status }: { status: ApprovalStatus }) {
+  return (
+    <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-wide ${approvalStyles[status]}`}>
+      {status}
+    </span>
+  )
+}
+
+function Feedback({ error, success }: { error: string | null; success?: string | null }) {
+  if (error) return <p role="alert" className="rounded-lg border border-rose-300/20 bg-rose-300/[0.06] px-3 py-2 text-sm text-[var(--accent-rose)]">{error}</p>
+  if (success) return <p role="status" className="rounded-lg border border-emerald-300/20 bg-emerald-300/[0.06] px-3 py-2 text-sm text-[var(--accent-emerald)]">{success}</p>
+  return null
+}
+
+const emptyStudentProfile: StudentProfile = {
+  user_id: 0,
+  university_id: null,
+  department: null,
+  graduation_year: null,
+  skills_json: [],
+  cv_summary: null,
+  portfolio_url: null,
+  created_at: '',
+  updated_at: '',
+}
+
+function StudentProfileForm() {
+  const load = useCallback(async () => {
+    try {
+      return await workflowApi.getStudentProfile()
+    } catch (caught) {
+      if (typeof caught === 'object' && caught !== null && 'status' in caught && caught.status === 404) {
+        return emptyStudentProfile
+      }
+      throw caught
+    }
+  }, [])
+  const resource = useAsyncResource(load)
+  const [form, setForm] = useState<StudentProfile>(emptyStudentProfile)
+  const [saving, setSaving] = useState(false)
+  const [success, setSuccess] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (resource.data) setForm(resource.data)
+  }, [resource.data])
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setSaving(true)
+    resource.setError(null)
+    setSuccess(null)
+    const payload: StudentProfileUpdate = {
+      university_id: form.university_id,
+      department: form.department,
+      graduation_year: form.graduation_year,
+      skills_json: form.skills_json,
+      cv_summary: form.cv_summary,
+      portfolio_url: form.portfolio_url,
+    }
+    try {
+      const saved = await workflowApi.saveStudentProfile(payload)
+      resource.setData(saved)
+      setSuccess('Student profile saved.')
+    } catch (caught) {
+      resource.setError((caught as ApiError).detail ?? 'Profile could not be saved')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const setField = <K extends keyof StudentProfile>(key: K, value: StudentProfile[K]) => {
+    setForm((current) => ({ ...current, [key]: value }))
+  }
+
+  return (
+    <section className="space-y-5">
+      <header>
+        <p className="text-sm text-[var(--text-secondary)]">Student workspace</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight">Your profile</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">Keep your current academic and portfolio details up to date.</p>
+      </header>
+      <p className="rounded-xl border border-amber-300/20 bg-amber-300/[0.05] px-4 py-3 text-sm leading-6 text-[var(--accent-amber)]">
+        Profile edits never change a CV snapshot already frozen on an application (BR02).
+      </p>
+      <GlassCard className="p-5 md:p-7">
+        {resource.loading && !resource.data ? <p className="text-sm text-[var(--text-muted)]">Loading profile…</p> : (
+          <form onSubmit={submit} className="grid gap-5 md:grid-cols-2">
+            <label className="text-sm text-[var(--text-secondary)]">University ID
+              <input value={form.university_id ?? ''} maxLength={80} onChange={(event) => setField('university_id', event.target.value || null)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-[var(--text-primary)]" />
+            </label>
+            <label className="text-sm text-[var(--text-secondary)]">Department
+              <input value={form.department ?? ''} maxLength={200} onChange={(event) => setField('department', event.target.value || null)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-[var(--text-primary)]" />
+            </label>
+            <label className="text-sm text-[var(--text-secondary)]">Graduation year
+              <input type="number" min={1900} max={2200} value={form.graduation_year ?? ''} onChange={(event) => setField('graduation_year', event.target.value ? Number(event.target.value) : null)} className="tabular mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-[var(--text-primary)]" />
+            </label>
+            <label className="text-sm text-[var(--text-secondary)]">Portfolio URL
+              <input type="url" value={form.portfolio_url ?? ''} onChange={(event) => setField('portfolio_url', event.target.value || null)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-[var(--text-primary)]" />
+            </label>
+            <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Skills (comma separated)
+              <input value={form.skills_json.join(', ')} maxLength={2000} onChange={(event) => setField('skills_json', event.target.value.split(',').map((skill) => skill.trim()).filter(Boolean))} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 text-[var(--text-primary)]" />
+            </label>
+            <label className="text-sm text-[var(--text-secondary)] md:col-span-2">CV summary
+              <textarea rows={4} maxLength={5000} value={form.cv_summary ?? ''} onChange={(event) => setField('cv_summary', event.target.value || null)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#0b111a] px-3 py-2.5 text-[var(--text-primary)]" />
+            </label>
+            <div className="space-y-3 md:col-span-2">
+              <Feedback error={resource.error} success={success} />
+              <button type="submit" disabled={saving || resource.loading} className="quiet-transition flex h-11 items-center gap-2 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-4 text-sm font-medium text-[var(--accent-amber)] disabled:opacity-50">
+                <Save size={16} aria-hidden="true" />{saving ? 'Saving…' : 'Save student profile'}
+              </button>
+            </div>
+          </form>
+        )}
+      </GlassCard>
+    </section>
+  )
+}
+
+function CompanyProfileForm({
+  initial,
+  onCancel,
+  onSave,
+}: {
+  initial: EmployerCompanyProfile | null
+  onCancel: () => void
+  onSave: (payload: CompanyProfileInput) => Promise<void>
+}) {
+  const [companyName, setCompanyName] = useState(initial?.company_name ?? '')
+  const [industry, setIndustry] = useState(initial?.industry ?? '')
+  const [website, setWebsite] = useState(initial?.website ?? '')
+  const [location, setLocation] = useState(initial?.location ?? '')
+  const [description, setDescription] = useState(initial?.description ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setSaving(true)
+    setError(null)
+    try {
+      await onSave({
+        company_name: companyName.trim(),
+        industry: industry.trim() || null,
+        website: website.trim() || null,
+        location: location.trim() || null,
+        description: description.trim() || null,
+      })
+    } catch (caught) {
+      setError((caught as ApiError).detail ?? 'Company profile could not be saved')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4 rounded-xl border border-[var(--hairline)] bg-[#0b111a] p-4">
+      <div className="grid gap-4 md:grid-cols-2">
+        <label className="text-sm text-[var(--text-secondary)]">Company name
+          <input required minLength={1} maxLength={200} value={companyName} onChange={(event) => setCompanyName(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+        </label>
+        <label className="text-sm text-[var(--text-secondary)]">Industry
+          <input maxLength={150} value={industry} onChange={(event) => setIndustry(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+        </label>
+        <label className="text-sm text-[var(--text-secondary)]">Website
+          <input type="url" value={website} onChange={(event) => setWebsite(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+        </label>
+        <label className="text-sm text-[var(--text-secondary)]">Location
+          <input maxLength={200} value={location} onChange={(event) => setLocation(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3" />
+        </label>
+        <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Description
+          <textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-[#090d14] px-3 py-2" />
+        </label>
+      </div>
+      {error && <p role="alert" className="text-sm text-[var(--accent-rose)]">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button disabled={saving} className="h-10 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-4 text-sm text-[var(--accent-amber)] disabled:opacity-50">{saving ? 'Saving…' : initial ? 'Save changes' : 'Create company'}</button>
+        <button type="button" onClick={onCancel} className="h-10 rounded-lg border border-[var(--hairline)] px-4 text-sm text-[var(--text-secondary)]">Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+function EmployerProfiles() {
+  const load = useCallback(() => workflowApi.getCompanies(), [])
+  const resource = useAsyncResource(load)
+  const [editing, setEditing] = useState<EmployerCompanyProfile | null | undefined>(undefined)
+  const [success, setSuccess] = useState<string | null>(null)
+
+  const save = async (payload: CompanyProfileInput) => {
+    const saved = editing
+      ? await workflowApi.updateCompany(editing.id, payload)
+      : await workflowApi.createCompany(payload)
+    resource.setData((current) => {
+      const profiles = current ?? []
+      return editing
+        ? profiles.map((profile) => profile.id === saved.id ? saved : profile)
+        : [saved, ...profiles]
+    })
+    setEditing(undefined)
+    setSuccess('Company profile saved. Key detail changes return approved profiles to pending review.')
+  }
+
+  return (
+    <section className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm text-[var(--text-secondary)]">Employer workspace</p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight">Company profiles</h2>
+        </div>
+        {editing === undefined && (
+          <button type="button" onClick={() => { setSuccess(null); setEditing(null) }} className="flex h-10 items-center gap-2 rounded-lg border border-amber-200/20 bg-amber-200/[0.08] px-3.5 text-sm text-[var(--accent-amber)]">
+            <Plus size={16} aria-hidden="true" /> Add company
+          </button>
+        )}
+      </header>
+      {success && <p role="status" className="text-sm text-[var(--accent-emerald)]">{success}</p>}
+      {resource.error && <p role="alert" className="text-sm text-[var(--accent-rose)]">{resource.error}</p>}
+      {resource.loading && !resource.data && <p className="text-sm text-[var(--text-muted)]">Loading company profiles…</p>}
+      {editing !== undefined && (
+        <GlassCard className="p-4 md:p-5">
+          <CompanyProfileForm initial={editing} onCancel={() => setEditing(undefined)} onSave={save} />
+        </GlassCard>
+      )}
+      <div className="grid gap-3 lg:grid-cols-2">
+        {(resource.data ?? []).map((company) => (
+          <GlassCard key={company.id} className="p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-semibold">{company.company_name}</h3>
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">{company.industry ?? 'Industry not listed'} · {company.location ?? 'Location not listed'}</p>
+              </div>
+              <ApprovalBadge status={company.approval_status} />
+            </div>
+            {company.review_notes && (
+              <p className="mt-4 rounded-lg border border-[var(--hairline)] bg-white/[0.025] px-3 py-2.5 text-sm leading-6 text-[var(--text-secondary)]">
+                <span className="font-medium text-[var(--text-primary)]">Review notes: </span>{company.review_notes}
+              </p>
+            )}
+            {company.website && <a className="mt-3 inline-block text-sm text-[var(--accent-amber)] underline-offset-4 hover:underline" href={company.website} target="_blank" rel="noreferrer">{company.website}</a>}
+            <button type="button" onClick={() => { setSuccess(null); setEditing(company) }} className="mt-4 h-9 rounded-lg border border-[var(--hairline-strong)] px-3 text-sm text-[var(--text-primary)]">Edit profile</button>
+          </GlassCard>
+        ))}
+        {!resource.loading && resource.data?.length === 0 && (
+          <GlassCard className="p-7 text-center text-sm text-[var(--text-secondary)] lg:col-span-2">No company profile yet. Create one to manage postings.</GlassCard>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export function ProfilesView() {
+  const { user } = useAuth()
+  if (user?.role === 'STUDENT' || !user?.role) return <StudentProfileForm />
+  if (user.role === 'EMPLOYER') return <EmployerProfiles />
+  return (
+    <GlassCard className="max-w-2xl p-6">
+      <p className="text-xs uppercase tracking-[0.16em] text-[var(--accent-amber)]">Placement officer</p>
+      <h2 className="mt-2 text-xl font-semibold">Profile review access</h2>
+      <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">Profile edits are limited to the owning student or employer. Company approval decisions remain in the officer review workflow.</p>
+    </GlassCard>
+  )
+}

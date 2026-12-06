@@ -54,10 +54,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (user) void refresh()
+    if (user?.role === 'STUDENT') void refresh()
     else {
       setApplications([])
       setCompanies([])
+      setError(null)
+      setLoading(false)
     }
   }, [user, refresh])
 

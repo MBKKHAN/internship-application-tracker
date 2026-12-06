@@ -14,6 +14,9 @@
   --accent-cyan: #82c9d6;
   --accent-teal: #77bdb6;
   --accent-periwinkle: #9da9d6;
+  --accent-amber: #d7b778;
+  --accent-rose: #d59ba6;
+  --accent-emerald: #91c9ac;
   --shadow-soft: 0 24px 64px rgba(0, 0, 0, 0.24);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--text-primary);

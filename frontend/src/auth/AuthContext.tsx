@@ -16,6 +16,27 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+async function resolveRole(user: AuthUser): Promise<AuthUser> {
+  if (user.role) return user
+  try {
+    await apiClient.get('/profiles/students/me')
+    return { ...user, role: 'STUDENT' }
+  } catch (caught) {
+    if (typeof caught !== 'object' || caught === null || !('status' in caught) || (caught.status !== 403 && caught.status !== 404)) {
+      throw caught
+    }
+  }
+  try {
+    await apiClient.get('/profiles/companies')
+    return { ...user, role: 'EMPLOYER' }
+  } catch (caught) {
+    if (typeof caught === 'object' && caught !== null && 'status' in caught && caught.status === 403) {
+      return { ...user, role: 'PLACEMENT_OFFICER' }
+    }
+    throw caught
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
@@ -42,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     apiClient.get<AuthUser>('/auth/me')
+      .then(resolveRole)
       .then((currentUser) => {
         if (active) setUser(currentUser)
       })
@@ -60,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const persistLogin = useCallback(async (email: string, password: string) => {
     const token = await apiClient.post<TokenResponse>('/auth/login', { email, password })
     localStorage.setItem('access_token', token.access_token)
-    const currentUser = await apiClient.get<AuthUser>('/auth/me')
+    const currentUser = await resolveRole(await apiClient.get<AuthUser>('/auth/me'))
     setSessionExpired(false)
     setUser(currentUser)
   }, [])

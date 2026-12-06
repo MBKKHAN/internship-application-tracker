@@ -78,7 +78,7 @@ export function AppShell({
 
         <main className="mx-auto w-full max-w-[1500px] px-5 py-6 md:px-8 md:py-8">{children}</main>
 
-        <nav className="fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 rounded-2xl border border-[var(--hairline-strong)] bg-[#101721]/95 p-1.5 shadow-2xl backdrop-blur-xl lg:hidden" aria-label="Mobile navigation">
+        <nav className="fixed bottom-3 left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 overflow-x-auto rounded-2xl border border-[var(--hairline-strong)] bg-[#101721]/95 p-1.5 shadow-2xl backdrop-blur-xl lg:hidden" aria-label="Mobile navigation">
           {navigation.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -86,7 +86,7 @@ export function AppShell({
               onClick={() => onNavigate(id)}
               aria-label={label}
               aria-current={activeView === id ? 'page' : undefined}
-              className={`grid h-10 w-12 place-items-center rounded-xl quiet-transition ${activeView === id ? 'bg-cyan-100/[0.09] text-[var(--accent-cyan)]' : 'text-[var(--text-muted)]'}`}
+              className={`grid h-10 min-w-11 place-items-center rounded-xl quiet-transition ${activeView === id ? 'bg-amber-100/[0.09] text-[var(--accent-amber)]' : 'text-[var(--text-muted)]'}`}
             >
               <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
             </button>
