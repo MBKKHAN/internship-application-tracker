@@ -1,20 +1,31 @@
 import { useState } from 'react'
-import { Building2, LayoutDashboard, Settings, TableProperties, UserRound } from 'lucide-react'
+import { Bookmark, Building2, CalendarClock, ClipboardCheck, LayoutDashboard, Settings, TableProperties, UserRound, BriefcaseBusiness } from 'lucide-react'
 import { AppShell } from './components/AppShell'
 import { PipelineOverview } from './views/PipelineOverview'
 import { ApplicationsView } from './views/ApplicationsView'
 import { CompaniesView } from './views/CompaniesView'
 import { AuthSettingsView } from './views/AuthSettingsView'
 import { AuthView } from './views/AuthView'
+import { ProfilesView } from './views/ProfilesView'
+import { PostingsView } from './views/PostingsView'
+import { SavedView } from './views/SavedView'
+import { InterviewsView } from './views/InterviewsView'
+import { ApprovalsView } from './views/ApprovalsView'
 import { useAuth } from './auth/AuthContext'
+import type { UserRole } from './api/types'
 
-export type NavigationView = 'overview' | 'applications' | 'companies' | 'settings'
+export type NavigationView = 'overview' | 'applications' | 'companies' | 'profiles' | 'postings' | 'saved' | 'interviews' | 'approvals' | 'settings'
 
-const navigation = [
-  { id: 'overview' as const, label: 'Overview', icon: LayoutDashboard },
-  { id: 'applications' as const, label: 'Applications', icon: TableProperties },
-  { id: 'companies' as const, label: 'Companies', icon: Building2 },
-  { id: 'settings' as const, label: 'Auth & Settings', icon: Settings },
+const navigation: { id: NavigationView; label: string; icon: typeof LayoutDashboard; roles: UserRole[] }[] = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard, roles: ['STUDENT', 'EMPLOYER', 'PLACEMENT_OFFICER'] },
+  { id: 'companies', label: 'Companies', icon: Building2, roles: ['STUDENT'] },
+  { id: 'profiles', label: 'Profiles', icon: UserRound, roles: ['STUDENT', 'EMPLOYER'] },
+  { id: 'postings', label: 'Postings', icon: BriefcaseBusiness, roles: ['STUDENT', 'EMPLOYER'] },
+  { id: 'applications', label: 'Applications', icon: TableProperties, roles: ['STUDENT', 'EMPLOYER'] },
+  { id: 'saved', label: 'Saved', icon: Bookmark, roles: ['STUDENT'] },
+  { id: 'interviews', label: 'Interviews', icon: CalendarClock, roles: ['STUDENT', 'EMPLOYER'] },
+  { id: 'approvals', label: 'Approvals', icon: ClipboardCheck, roles: ['PLACEMENT_OFFICER'] },
+  { id: 'settings', label: 'Settings', icon: Settings, roles: ['STUDENT', 'EMPLOYER', 'PLACEMENT_OFFICER'] },
 ]
 
 function App() {
@@ -24,6 +35,11 @@ function App() {
     overview: 'Pipeline overview',
     applications: 'Applications',
     companies: 'Company profiles',
+    profiles: 'Profiles',
+    postings: 'Internship postings',
+    saved: 'Saved internships',
+    interviews: 'Interview schedule',
+    approvals: 'Approvals',
     settings: 'Account & settings',
   }
 
@@ -36,18 +52,37 @@ function App() {
   }
   if (!user) return <AuthView />
 
+  const actualRole = user.role
+  const visibleNavigation = navigation.filter((item) => item.roles.includes(actualRole))
+  const visibleView = visibleNavigation.some((item) => item.id === activeView)
+    ? activeView
+    : visibleNavigation[0]?.id ?? 'settings'
+
   return (
     <AppShell
-      navigation={navigation}
-      activeView={activeView}
+      navigation={visibleNavigation}
+      activeView={visibleView}
       onNavigate={setActiveView}
-      title={viewTitle[activeView]}
+      title={viewTitle[visibleView]}
       profileIcon={<UserRound size={17} aria-hidden="true" />}
+      actualRole={actualRole}
     >
-      {activeView === 'overview' && <PipelineOverview />}
-      {activeView === 'applications' && <ApplicationsView />}
-      {activeView === 'companies' && <CompaniesView />}
-      {activeView === 'settings' && <AuthSettingsView />}
+      {visibleView === 'overview' && <PipelineOverview onNavigate={setActiveView} />}
+      {visibleView === 'applications' && (
+        <ApplicationsView
+          onNavigateToInterviews={(applicationId) => {
+            window.sessionStorage.setItem('interview_application_id', String(applicationId))
+            setActiveView('interviews')
+          }}
+        />
+      )}
+      {visibleView === 'companies' && <CompaniesView />}
+      {visibleView === 'profiles' && <ProfilesView />}
+      {visibleView === 'postings' && <PostingsView />}
+      {visibleView === 'saved' && <SavedView />}
+      {visibleView === 'interviews' && <InterviewsView />}
+      {visibleView === 'approvals' && <ApprovalsView />}
+      {visibleView === 'settings' && <AuthSettingsView />}
     </AppShell>
   )
 }

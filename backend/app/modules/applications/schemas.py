@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -39,6 +40,7 @@ class CompanyUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     website: str | None = Field(default=None, max_length=500)
     location: str | None = Field(default=None, max_length=200)
+    description: str | None = None
 
 
 class ApplicationCreate(BaseModel):
@@ -46,7 +48,8 @@ class ApplicationCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    role: str = Field(min_length=1, max_length=200)
+    role: str | None = Field(default=None, min_length=1, max_length=200)
+    posting_id: int | None = None
     company_id: int | None = None
     status: ApplicationStatus = ApplicationStatus.SAVED
     notes: str | None = None
@@ -74,6 +77,8 @@ class ApplicationStatusUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: ApplicationStatus
+    feedback: str | None = None
+    rejection_reason: str | None = None
 
 
 class ApplicationResponse(BaseModel):
@@ -83,9 +88,12 @@ class ApplicationResponse(BaseModel):
 
     id: int
     user_id: int
+    student_id: int
+    posting_id: int | None
     company_id: int | None
     role: str
     status: ApplicationStatus
+    cv_snapshot_json: str | dict[str, Any] | None = None
     notes: str | None
     location: str | None
     salary: Decimal | None

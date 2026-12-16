@@ -1,41 +1,45 @@
-"""SQLAlchemy engine and request-scoped database sessions."""
+"""Async SQLAlchemy engine and request-scoped database sessions."""
 
-from collections.abc import Generator
+from collections.abc import AsyncIterator
 
-from sqlalchemy import create_engine
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy import event
+from sqlalchemy.engine.interfaces import DBAPIConnection
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from sqlalchemy.pool import ConnectionPoolEntry
 
 from backend.app.core.config import get_settings
 
 settings = get_settings()
+engine = create_async_engine(
+    settings.async_database_url,
+    pool_pre_ping=True,
+)
+if settings.async_database_url.startswith("sqlite"):
+    @event.listens_for(engine.sync_engine, "connect")
+    def _enable_sqlite_foreign_keys(
+        dbapi_connection: DBAPIConnection,
+        _connection_record: ConnectionPoolEntry,
+    ) -> None:
+        """Enable SQLite foreign-key enforcement for every pooled connection."""
 
-def _create_engine(database_url: str) -> Engine:
-    """Create an engine with SQLite-specific in-memory/file options when needed."""
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
-    if database_url.startswith("sqlite"):
-        return create_engine(
-            database_url,
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool if ":memory:" in database_url else None,
-        )
-    return create_engine(database_url, pool_pre_ping=True)
-
-
-engine = _create_engine(settings.database_url)
-SessionLocal = sessionmaker(
+AsyncSessionLocal = async_sessionmaker(
     bind=engine,
+    class_=AsyncSession,
     autoflush=False,
     expire_on_commit=False,
 )
 
 
-def get_db() -> Generator[Session, None, None]:
-    """Yield a database session and always close it after the request."""
+async def get_async_db() -> AsyncIterator[AsyncSession]:
+    """Yield an async database session and close it after the request."""
 
-    db = SessionLocal()
-    try:
+    async with AsyncSessionLocal() as db:
         yield db
-    finally:
-        db.close()

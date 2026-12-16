@@ -1,23 +1,29 @@
-"""SQLAlchemy company and internship application models."""
+"""Application lifecycle models and transition rules."""
 
 from datetime import datetime, timezone
 from enum import Enum
 
 from sqlalchemy import (
-    Enum as SqlAlchemyEnum,
     DateTime,
+    Enum as SqlEnum,
     ForeignKey,
+    Index,
+    JSON,
     Numeric,
     String,
     Text,
+    text,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import event, inspect
+from sqlalchemy.engine import Connection
+from sqlalchemy.orm import Mapped, Mapper, mapped_column, synonym
 
 from backend.app.db.base import Base
+from backend.app.modules.companies.models import CompanyProfile
 
 
 class ApplicationStatus(str, Enum):
-    """Lifecycle states for an internship application."""
+    """Lifecycle states for a student's application."""
 
     SAVED = "saved"
     APPLIED = "applied"
@@ -29,10 +35,7 @@ class ApplicationStatus(str, Enum):
 
 
 ALLOWED_STATUS_TRANSITIONS: dict[ApplicationStatus, frozenset[ApplicationStatus]] = {
-    ApplicationStatus.SAVED: frozenset({
-        ApplicationStatus.APPLIED,
-        ApplicationStatus.WITHDRAWN,
-    }),
+    ApplicationStatus.SAVED: frozenset({ApplicationStatus.APPLIED, ApplicationStatus.WITHDRAWN}),
     ApplicationStatus.APPLIED: frozenset({
         ApplicationStatus.ASSESSMENT,
         ApplicationStatus.INTERVIEW,
@@ -56,82 +59,71 @@ ALLOWED_STATUS_TRANSITIONS: dict[ApplicationStatus, frozenset[ApplicationStatus]
 }
 
 
-def _utc_now() -> datetime:
-    """Return a timezone-aware UTC timestamp."""
-
-    return datetime.now(timezone.utc)
-
-
-class CompanyProfile(Base):
-    """A company or organization associated with an application."""
-
-    __tablename__ = "company_profiles"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(200), nullable=False, unique=True, index=True)
-    website: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    location: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=_utc_now,
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=_utc_now,
-        onupdate=_utc_now,
-    )
-
-    applications: Mapped[list["Application"]] = relationship(
-        back_populates="company",
-    )
-
-
 class Application(Base):
-    """An internship application owned by exactly one registered user."""
+    """Student application with a frozen copy of its CV/profile at submission."""
 
     __tablename__ = "applications"
+    __table_args__ = (
+        Index(
+            "uq_applications_student_posting_not_withdrawn",
+            "student_id",
+            "posting_id",
+            unique=True,
+            sqlite_where=text("status != 'withdrawn'"),
+            postgresql_where=text("status != 'withdrawn'"),
+        ),
+        Index("ix_applications_student_status", "student_id", "status"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
+    student_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id = synonym("student_id")
+    posting_id: Mapped[int | None] = mapped_column(
+        ForeignKey("internship_postings.id", ondelete="CASCADE"), index=True
     )
     company_id: Mapped[int | None] = mapped_column(
-        ForeignKey("company_profiles.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True,
+        ForeignKey("company_profiles.id", ondelete="SET NULL"), index=True
     )
     role: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
     status: Mapped[ApplicationStatus] = mapped_column(
-        SqlAlchemyEnum(
+        SqlEnum(
             ApplicationStatus,
             name="application_status",
             native_enum=False,
             validate_strings=True,
+            values_callable=lambda enum_type: [item.value for item in enum_type],
         ),
         nullable=False,
         default=ApplicationStatus.SAVED,
         index=True,
     )
-    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    location: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    salary: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
-    link: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cv_snapshot_json: Mapped[dict[str, object]] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
+    notes: Mapped[str | None] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(String(200))
+    salary: Mapped[float | None] = mapped_column(Numeric(12, 2))
+    link: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=_utc_now,
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=_utc_now,
-        onupdate=_utc_now,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
     )
 
-    company: Mapped[CompanyProfile | None] = relationship(
-        back_populates="applications",
-    )
+
+@event.listens_for(Application, "before_update")
+def _prevent_cv_snapshot_mutation(
+    mapper: Mapper[Application],
+    connection: Connection,
+    target: Application,
+) -> None:
+    """Prevent ORM updates from changing a submitted profile snapshot."""
+
+    if inspect(target).attrs.cv_snapshot_json.history.has_changes():
+        raise ValueError("An application CV snapshot is immutable")

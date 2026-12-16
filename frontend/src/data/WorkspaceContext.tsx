@@ -20,7 +20,11 @@ type WorkspaceContextValue = {
   refresh: () => Promise<void>
   createApplication: (payload: ApplicationCreate) => Promise<Application>
   updateApplication: (id: number, payload: ApplicationUpdate) => Promise<Application>
-  transitionStatus: (id: number, status: ApplicationStatus) => Promise<Application>
+  transitionStatus: (
+    id: number,
+    status: ApplicationStatus,
+    details?: { feedback?: string | null; rejection_reason?: string | null },
+  ) => Promise<Application>
   deleteApplication: (id: number) => Promise<void>
   createCompany: (payload: CompanyCreate) => Promise<CompanyProfile>
   updateCompany: (id: number, payload: CompanyCreate) => Promise<CompanyProfile>
@@ -54,10 +58,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (user) void refresh()
+    if (user?.role === 'STUDENT' || user?.role === 'EMPLOYER') void refresh()
     else {
       setApplications([])
       setCompanies([])
+      setError(null)
+      setLoading(false)
     }
   }, [user, refresh])
 
@@ -73,14 +79,22 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return updated
   }, [])
 
-  const transitionStatus = useCallback(async (id: number, status: ApplicationStatus) => {
+  const transitionStatus = useCallback(async (
+    id: number,
+    status: ApplicationStatus,
+    details?: { feedback?: string | null; rejection_reason?: string | null },
+  ) => {
     const previous = applications.find((item) => item.id === id)
     if (!previous) throw new Error('Application not found')
     setApplications((current) => current.map((item) => (
       item.id === id ? { ...item, status, updated_at: new Date().toISOString() } : item
     )))
     try {
-      const updated = await apiClient.patch<Application>(`/applications/${id}/status`, { status })
+      const updated = await apiClient.patch<Application>(`/applications/${id}/status`, {
+        status,
+        feedback: details?.feedback?.trim() || null,
+        rejection_reason: details?.rejection_reason?.trim() || null,
+      })
       setApplications((current) => current.map((item) => item.id === id ? updated : item))
       return updated
     } catch (caught) {

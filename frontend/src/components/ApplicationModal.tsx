@@ -76,52 +76,52 @@ export function ApplicationModal({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-[#05070a]/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="application-modal-title">
       <button type="button" className="absolute inset-0" onClick={onClose} aria-label="Close application form" />
-      <section className="relative h-full w-full max-w-[520px] overflow-y-auto border-l border-[var(--hairline)] bg-[#101620]/95 p-5 shadow-2xl backdrop-blur-2xl md:p-7">
+      <section className="relative h-full w-full max-w-[520px] overflow-y-auto border-l border-[var(--hairline)] bg-[#faf8f5] p-5 shadow-2xl md:p-7">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">Application</p>
-            <h2 id="application-modal-title" className="mt-1 text-xl font-semibold">{application ? 'Edit application' : 'New application'}</h2>
+            <p className="text-xs uppercase tracking-[0.16em] text-[#78716c]">Application</p>
+            <h2 id="application-modal-title" className="mt-1 text-xl font-semibold text-[#1e293b]">{application ? 'Edit application' : 'New application'}</h2>
           </div>
-          <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--hairline)] text-[var(--text-secondary)]" aria-label="Close"><X size={17} aria-hidden="true" /></button>
+          <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg border border-[#d4cdc1] bg-white text-[#475569]" aria-label="Close"><X size={17} aria-hidden="true" /></button>
         </div>
 
         <form className="mt-7 space-y-5" onSubmit={submit}>
           <label className="block text-sm text-[var(--text-secondary)]">Role
-            <input required maxLength={200} value={role} onChange={(event) => setRole(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline)] bg-white/[0.025] px-3 text-[var(--text-primary)]" />
+            <input required maxLength={200} value={role} onChange={(event) => setRole(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]" />
           </label>
           <label className="block text-sm text-[var(--text-secondary)]">Company
-            <select value={companyId} onChange={(event) => setCompanyId(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline)] bg-[#111925] px-3 text-[var(--text-primary)]">
+            <select value={companyId} onChange={(event) => setCompanyId(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]">
               <option value="">No company</option>
               {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
             </select>
           </label>
-          <div className="rounded-xl border border-[var(--hairline)] p-4">
+          <div className="rounded-xl border border-[var(--hairline-strong)] bg-white p-4">
             <p className="text-xs text-[var(--text-muted)]">Or create a company</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <input aria-label="New company name" placeholder="Company name" value={newCompanyName} onChange={(event) => setNewCompanyName(event.target.value)} className="h-10 rounded-lg border border-[var(--hairline)] bg-white/[0.025] px-3 text-sm" />
-              <input aria-label="New company location" placeholder="Location" value={newCompanyLocation} onChange={(event) => setNewCompanyLocation(event.target.value)} className="h-10 rounded-lg border border-[var(--hairline)] bg-white/[0.025] px-3 text-sm" />
+              <input aria-label="New company name" placeholder="Company name" value={newCompanyName} onChange={(event) => setNewCompanyName(event.target.value)} className="h-10 rounded-lg border border-[var(--hairline-strong)] bg-[#faf8f5] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]" />
+              <input aria-label="New company location" placeholder="Location" value={newCompanyLocation} onChange={(event) => setNewCompanyLocation(event.target.value)} className="h-10 rounded-lg border border-[var(--hairline-strong)] bg-[#faf8f5] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]" />
             </div>
           </div>
           {!application && (
             <label className="block text-sm text-[var(--text-secondary)]">Initial status
-              <select value={status} onChange={(event) => setStatus(event.target.value as ApplicationStatus)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline)] bg-[#111925] px-3 text-[var(--text-primary)]">
+              <select value={status} onChange={(event) => setStatus(event.target.value as ApplicationStatus)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]">
                 {(['saved', 'applied'] as ApplicationStatus[]).map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </label>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm text-[var(--text-secondary)]">Location
-              <input value={location} onChange={(event) => setLocation(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline)] bg-white/[0.025] px-3" />
+              <input value={location} onChange={(event) => setLocation(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
             </label>
             <label className="text-sm text-[var(--text-secondary)]">Salary
-              <input type="number" min="0" step="0.01" value={salary} onChange={(event) => setSalary(event.target.value)} className="tabular mt-2 h-11 w-full rounded-lg border border-[var(--hairline)] bg-white/[0.025] px-3" />
+              <input type="number" min="0" step="0.01" value={salary} onChange={(event) => setSalary(event.target.value)} className="tabular mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
             </label>
           </div>
           <label className="block text-sm text-[var(--text-secondary)]">Application link
-            <input type="url" maxLength={500} value={link} onChange={(event) => setLink(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline)] bg-white/[0.025] px-3" />
+            <input type="url" maxLength={500} value={link} onChange={(event) => setLink(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
           </label>
           <label className="block text-sm text-[var(--text-secondary)]">Notes
-            <textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--hairline)] bg-white/[0.025] px-3 py-3" />
+            <textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-3 text-[var(--text-primary)]" />
           </label>
           {error && <p role="alert" className="rounded-lg border border-rose-300/15 bg-rose-300/[0.05] px-3 py-2 text-sm text-[#d5adb5]">{error}</p>}
           <button disabled={submitting} type="submit" className="quiet-transition h-11 w-full rounded-lg border border-cyan-200/15 bg-cyan-200/[0.09] text-sm font-medium text-[var(--accent-cyan)] disabled:opacity-50">
