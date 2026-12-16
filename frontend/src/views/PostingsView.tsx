@@ -1,18 +1,19 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Plus, Search } from 'lucide-react'
-import { apiClient, type ApiError } from '../api/client'
+import { Plus, Search, X } from 'lucide-react'
+import type { ApiError } from '../api/client'
 import { workflowApi } from '../api/workflows'
 import type {
-  Application,
   EmployerCompanyProfile,
   Posting,
   PostingInput,
+  StudentProfileUpdate,
   UserRole,
 } from '../api/types'
 import { GlassCard } from '../components/primitives'
 import { useAsyncResource } from '../data/useAsyncResource'
 import { useAuth } from '../auth/AuthContext'
+import { useWorkspace } from '../data/WorkspaceContext'
 
 const statusClass: Record<Posting['approval_status'], string> = {
   DRAFT: 'border-[var(--hairline)] bg-white/[0.03] text-[var(--text-secondary)]',
@@ -22,6 +23,47 @@ const statusClass: Record<Posting['approval_status'], string> = {
   CLOSED: 'border-rose-800/20 bg-rose-800/[0.05] text-[var(--accent-rose)]',
 }
 
+type ApplyCvForm = {
+  universityId: string
+  department: string
+  graduationYear: string
+  skills: string
+  cvSummary: string
+  portfolioUrl: string
+}
+
+const emptyApplyCvForm: ApplyCvForm = {
+  universityId: '',
+  department: '',
+  graduationYear: '',
+  skills: '',
+  cvSummary: '',
+  portfolioUrl: '',
+}
+
+const maxResumeFileSize = 1.5 * 1024 * 1024
+
+function readPdfDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        reject(new Error('The selected PDF could not be read'))
+        return
+      }
+      const separator = reader.result.indexOf(',')
+      if (separator < 0) {
+        reject(new Error('The selected PDF could not be read'))
+        return
+      }
+      const base64 = reader.result.slice(separator + 1)
+      resolve(`data:application/pdf;base64,${base64}`)
+    }
+    reader.onerror = () => reject(new Error('The selected PDF could not be read'))
+    reader.readAsDataURL(file)
+  })
+}
+
 function PostingStatusBadge({ status }: { status: Posting['approval_status'] }) {
   return <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-wide ${statusClass[status]}`}>{status}</span>
 }
@@ -29,6 +71,8 @@ function PostingStatusBadge({ status }: { status: Posting['approval_status'] }) 
 function StudentPostings() {
   const load = useCallback(() => workflowApi.getStudentPostings(), [])
   const resource = useAsyncResource(load)
+  const { user } = useAuth()
+  const { createApplication } = useWorkspace()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [workMode, setWorkMode] = useState('')
@@ -36,6 +80,12 @@ function StudentPostings() {
   const [mutationError, setMutationError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
+  const [selectedPostingForApply, setSelectedPostingForApply] = useState<Posting | null>(null)
+  const [cvForm, setCvForm] = useState<ApplyCvForm>(emptyApplyCvForm)
+  const [selectedCvFile, setSelectedCvFile] = useState<File | null>(null)
+  const [coverNote, setCoverNote] = useState('')
+  const [profileLoading, setProfileLoading] = useState(false)
+  const [fileError, setFileError] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
@@ -61,29 +111,77 @@ function StudentPostings() {
     }
   }
 
-  const apply = async (posting: Posting) => {
-    setBusyId(posting.id)
+  const openApplyModal = async (posting: Posting) => {
+    setSelectedPostingForApply(posting)
+    setCvForm(emptyApplyCvForm)
+    setSelectedCvFile(null)
+    setFileError(null)
+    setCoverNote('')
     setMutationError(null)
     setNotice(null)
+    setProfileLoading(true)
     try {
-      await apiClient.post<Application>('/applications/', {
-        role: posting.title,
-        posting_id: posting.id,
-        company_id: posting.company_id,
-        status: 'applied',
-        notes: null,
-        location: posting.location,
-        salary: posting.salary_min ? Number(posting.salary_min) : null,
-        link: null,
+      const profile = await workflowApi.getStudentProfile()
+      setCvForm({
+        universityId: profile.university_id ?? '',
+        department: profile.department ?? '',
+        graduationYear: profile.graduation_year == null ? '' : String(profile.graduation_year),
+        skills: profile.skills_json.join(', '),
+        cvSummary: profile.cv_summary ?? '',
+        portfolioUrl: profile.portfolio_url ?? '',
       })
-      setNotice(`Application submitted for ${posting.title}.`)
     } catch (caught) {
-      setMutationError((caught as ApiError).detail ?? 'Application could not be submitted')
+      if (typeof caught === 'object' && caught !== null && 'status' in caught && caught.status === 404) {
+        setCvForm(emptyApplyCvForm)
+      } else {
+        setMutationError((caught as ApiError).detail ?? 'Student profile could not be loaded')
+      }
+    } finally {
+      setProfileLoading(false)
+    }
+  }
+
+  const submitApplication = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!selectedPostingForApply) return
+
+    setBusyId(selectedPostingForApply.id)
+    setMutationError(null)
+    try {
+      const resumeDataUrl = selectedCvFile ? await readPdfDataUrl(selectedCvFile) : null
+      const profilePayload: StudentProfileUpdate = {
+        university_id: cvForm.universityId.trim() || null,
+        department: cvForm.department.trim() || null,
+        graduation_year: cvForm.graduationYear.trim() ? Number(cvForm.graduationYear) : null,
+        skills_json: cvForm.skills.split(',').map((skill) => skill.trim()).filter(Boolean),
+        cv_summary: cvForm.cvSummary.trim() || null,
+        portfolio_url: cvForm.portfolioUrl.trim() || null,
+      }
+      await workflowApi.saveStudentProfile(profilePayload)
+      const notes = [
+        coverNote.trim() ? `Cover note:\n${coverNote.trim()}` : '',
+        selectedCvFile ? `CV attachment: ${selectedCvFile.name}` : '',
+      ].filter(Boolean).join('\n\n') || null
+      await createApplication({
+        role: selectedPostingForApply.title,
+        posting_id: selectedPostingForApply.id,
+        company_id: selectedPostingForApply.company_id,
+        status: 'applied',
+        notes,
+        location: selectedPostingForApply.location,
+        salary: selectedPostingForApply.salary_min ? Number(selectedPostingForApply.salary_min) : null,
+        link: resumeDataUrl,
+      })
+      setNotice(`Application submitted for ${selectedPostingForApply.title}.`)
+      setSelectedPostingForApply(null)
+      setSelectedCvFile(null)
+      setCoverNote('')
+    } catch (caught) {
+      setMutationError((caught as ApiError).detail ?? (caught instanceof Error ? caught.message : 'Application could not be submitted'))
     } finally {
       setBusyId(null)
     }
   }
-
   return (
     <section className="space-y-5">
       <header>
@@ -128,12 +226,104 @@ function StudentPostings() {
             </div>
             <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--hairline)] pt-4">
               <button type="button" disabled={busyId === posting.id} onClick={() => void savePosting(posting)} className="h-9 rounded-lg border border-[var(--hairline-strong)] px-3 text-xs text-[var(--text-primary)] disabled:opacity-50">Save posting</button>
-              <button type="button" disabled={!posting.can_apply || busyId === posting.id} onClick={() => void apply(posting)} title={posting.can_apply ? 'Apply to this posting' : 'No seats are currently available'} className="h-9 rounded-lg border border-emerald-800/20 bg-emerald-800/[0.06] px-3 text-xs text-[var(--accent-emerald)] disabled:cursor-not-allowed disabled:opacity-40">Apply</button>
+              <button type="button" disabled={!posting.can_apply || profileLoading || busyId === posting.id} onClick={() => void openApplyModal(posting)} title={posting.can_apply ? 'Review your CV and apply to this posting' : 'No seats are currently available'} className="h-9 rounded-lg border border-emerald-800/20 bg-emerald-800/[0.06] px-3 text-xs text-[var(--accent-emerald)] disabled:cursor-not-allowed disabled:opacity-40">Apply</button>
             </div>
           </GlassCard>
         ))}
         {!resource.loading && filtered.length === 0 && <GlassCard className="p-8 text-center text-sm text-[var(--text-secondary)] xl:col-span-2">No approved open postings match these filters.</GlassCard>}
       </div>
+      {selectedPostingForApply && (
+        <div role="dialog" aria-modal="true" aria-labelledby="apply-modal-title" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
+          <GlassCard className="max-h-[92vh] w-full max-w-3xl overflow-y-auto border border-white/70 bg-white/90 p-5 shadow-2xl backdrop-blur-2xl md:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-amber)]">Review CV & Apply</p>
+                <h2 id="apply-modal-title" className="mt-1 text-xl font-semibold">{selectedPostingForApply.title}</h2>
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                  {selectedPostingForApply.company_name} · {selectedPostingForApply.work_mode ?? 'Work mode not listed'}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close application review"
+                disabled={busyId === selectedPostingForApply.id}
+                onClick={() => setSelectedPostingForApply(null)}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-white/70 text-[var(--text-secondary)] disabled:opacity-50"
+              >
+                <X size={17} aria-hidden="true" />
+              </button>
+            </div>
+            {profileLoading ? (
+              <p className="mt-6 text-sm text-[var(--text-secondary)]">Loading your saved CV details…</p>
+            ) : (
+              <form onSubmit={submitApplication} className="mt-5 space-y-5">
+                {(mutationError || !cvForm.cvSummary.trim() || !cvForm.skills.trim()) && (
+                  <div className="rounded-xl border border-amber-700/25 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-[var(--accent-amber)]">
+                    {mutationError && <p role="alert">{mutationError}</p>}
+                    {(!cvForm.cvSummary.trim() || !cvForm.skills.trim()) && (
+                      <p>Complete your CV summary and skills so the recruiter receives a useful frozen CV snapshot.</p>
+                    )}
+                  </div>
+                )}
+                <div className="grid gap-4 md:grid-cols-2">
+                  <label className="text-sm text-[var(--text-secondary)]">Full name
+                    <input value={user?.full_name ?? ''} readOnly aria-readonly="true" className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline)] bg-slate-50 px-3 text-[var(--text-secondary)]" />
+                    <span className="mt-1 block text-[10px] text-[var(--text-muted)]">Managed by your account profile</span>
+                  </label>
+                  <label className="text-sm text-[var(--text-secondary)]">University ID
+                    <input maxLength={80} value={cvForm.universityId} onChange={(event) => setCvForm((form) => ({ ...form, universityId: event.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
+                  </label>
+                  <label className="text-sm text-[var(--text-secondary)]">Department / Major
+                    <input maxLength={200} value={cvForm.department} onChange={(event) => setCvForm((form) => ({ ...form, department: event.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
+                  </label>
+                  <label className="text-sm text-[var(--text-secondary)]">Graduation year
+                    <input type="number" min={1900} max={2200} value={cvForm.graduationYear} onChange={(event) => setCvForm((form) => ({ ...form, graduationYear: event.target.value }))} className="tabular mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
+                  </label>
+                  <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Skills (comma separated)
+                    <input maxLength={2000} value={cvForm.skills} onChange={(event) => setCvForm((form) => ({ ...form, skills: event.target.value }))} placeholder="Research, Python, communication…" className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
+                  </label>
+                  <label className="text-sm text-[var(--text-secondary)] md:col-span-2">CV summary
+                    <textarea rows={4} maxLength={5000} value={cvForm.cvSummary} onChange={(event) => setCvForm((form) => ({ ...form, cvSummary: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2 text-[var(--text-primary)]" />
+                  </label>
+                  <label className="text-sm text-[var(--text-secondary)] md:col-span-2">LinkedIn / Portfolio URL
+                    <input type="url" value={cvForm.portfolioUrl} onChange={(event) => setCvForm((form) => ({ ...form, portfolioUrl: event.target.value }))} placeholder="https://…" className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
+                  </label>
+                  <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Resume / CV file (PDF, max 1.5 MB)
+                    <input type="file" accept=".pdf,application/pdf" onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null
+                      if (file && (!file.name.toLowerCase().endsWith('.pdf') || (file.type && file.type !== 'application/pdf'))) {
+                        setSelectedCvFile(null)
+                        setFileError('Choose a PDF file to attach your resume.')
+                        event.target.value = ''
+                        return
+                      }
+                      if (file && file.size > maxResumeFileSize) {
+                        setSelectedCvFile(null)
+                        setFileError('This PDF is larger than 1.5 MB. Choose a smaller file.')
+                        event.target.value = ''
+                        return
+                      }
+                      setSelectedCvFile(file)
+                      setFileError(null)
+                    }} className="mt-1.5 block w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] file:mr-3 file:rounded-md file:border-0 file:bg-[var(--bg-slate)] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[var(--text-secondary)]" />
+                    {fileError && <span role="alert" className="mt-1 block text-xs text-[var(--accent-rose)]">{fileError}</span>}
+                    {selectedCvFile && <span className="mt-1 block text-xs text-[var(--text-muted)]">Selected file name will be included with your application: {selectedCvFile.name}</span>}
+                  </label>
+                  <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Cover note (optional)
+                    <textarea rows={3} maxLength={5000} value={coverNote} onChange={(event) => setCoverNote(event.target.value)} placeholder="Add a short note for the recruiter…" className="mt-1.5 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2 text-[var(--text-primary)]" />
+                  </label>
+                </div>
+                <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--hairline)] pt-4">
+                  <button type="button" disabled={busyId === selectedPostingForApply.id} onClick={() => setSelectedPostingForApply(null)} className="h-10 rounded-lg border border-[var(--hairline-strong)] px-4 text-sm text-[var(--text-secondary)] disabled:opacity-50">Cancel</button>
+                  <button type="submit" disabled={busyId === selectedPostingForApply.id || Boolean(fileError)} className="h-10 rounded-lg border border-emerald-800/20 bg-emerald-800/[0.07] px-4 text-sm font-medium text-[var(--accent-emerald)] disabled:opacity-50">
+                    {busyId === selectedPostingForApply.id ? 'Submitting…' : 'Save CV & Apply'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </GlassCard>
+        </div>
+      )}
     </section>
   )
 }

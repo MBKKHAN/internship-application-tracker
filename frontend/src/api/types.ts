@@ -10,9 +10,12 @@ export type ApprovalDecision = 'approve' | 'reject'
 export type Application = {
   id: number
   user_id: number
+  student_id: number
+  posting_id: number | null
   company_id: number | null
   role: string
   status: ApplicationStatus
+  cv_snapshot_json?: string | Record<string, unknown> | null
   notes: string | null
   location: string | null
   salary: string | null

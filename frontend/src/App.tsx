@@ -17,11 +17,11 @@ import type { UserRole } from './api/types'
 export type NavigationView = 'overview' | 'applications' | 'companies' | 'profiles' | 'postings' | 'saved' | 'interviews' | 'approvals' | 'settings'
 
 const navigation: { id: NavigationView; label: string; icon: typeof LayoutDashboard; roles: UserRole[] }[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard, roles: ['STUDENT'] },
-  { id: 'applications', label: 'Applications', icon: TableProperties, roles: ['STUDENT'] },
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard, roles: ['STUDENT', 'EMPLOYER', 'PLACEMENT_OFFICER'] },
   { id: 'companies', label: 'Companies', icon: Building2, roles: ['STUDENT'] },
   { id: 'profiles', label: 'Profiles', icon: UserRound, roles: ['STUDENT', 'EMPLOYER'] },
   { id: 'postings', label: 'Postings', icon: BriefcaseBusiness, roles: ['STUDENT', 'EMPLOYER'] },
+  { id: 'applications', label: 'Applications', icon: TableProperties, roles: ['STUDENT', 'EMPLOYER'] },
   { id: 'saved', label: 'Saved', icon: Bookmark, roles: ['STUDENT'] },
   { id: 'interviews', label: 'Interviews', icon: CalendarClock, roles: ['STUDENT', 'EMPLOYER'] },
   { id: 'approvals', label: 'Approvals', icon: ClipboardCheck, roles: ['PLACEMENT_OFFICER'] },
@@ -67,8 +67,15 @@ function App() {
       profileIcon={<UserRound size={17} aria-hidden="true" />}
       actualRole={actualRole}
     >
-      {visibleView === 'overview' && <PipelineOverview />}
-      {visibleView === 'applications' && <ApplicationsView />}
+      {visibleView === 'overview' && <PipelineOverview onNavigate={setActiveView} />}
+      {visibleView === 'applications' && (
+        <ApplicationsView
+          onNavigateToInterviews={(applicationId) => {
+            window.sessionStorage.setItem('interview_application_id', String(applicationId))
+            setActiveView('interviews')
+          }}
+        />
+      )}
       {visibleView === 'companies' && <CompaniesView />}
       {visibleView === 'profiles' && <ProfilesView />}
       {visibleView === 'postings' && <PostingsView />}

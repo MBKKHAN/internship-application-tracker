@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -92,6 +93,7 @@ class ApplicationResponse(BaseModel):
     company_id: int | None
     role: str
     status: ApplicationStatus
+    cv_snapshot_json: str | dict[str, Any] | None = None
     notes: str | None
     location: str | None
     salary: Decimal | None
