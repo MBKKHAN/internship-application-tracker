@@ -140,3 +140,8 @@
 - Files Touched: `frontend/src/views/ApplicationsView.tsx`, `PROGRESS.md`.
 - Summary: Moved the employer Open / Closed / All segmented queue into the top Applications header beside the view controls. The filter row now uses a responsive four-column grid with aligned Search, Company, Status, and Sort controls, all with full-width 10-height inputs.
 - Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors; 2229 modules transformed.
+
+## Exact Image State Restoration Handoff
+- Files Touched: `backend/app/main.py`, `backend/app/modules/applications/models.py`, `backend/app/modules/applications/schemas.py`, `backend/app/modules/profiles/schemas/profiles.py`, `frontend/src/api/workflows.ts`, `frontend/src/components/AppShell.tsx`, `frontend/src/components/AiAssistantDrawer.tsx`, `frontend/src/components/ApplicationModal.tsx`, `frontend/src/views/InterviewsView.tsx`, `frontend/src/views/PipelineOverview.tsx`, `frontend/src/views/PostingsView.tsx`, `PROGRESS.md`.
+- Summary: Re-registered the AI router, expanded application links to text/3,000,000 characters, and made optional company profile fields blank-safe. Restored the student sidebar identity card and bottom-right floating Atlas AI popup with workspace context and document upload. Reinstated the Aurora 12-column student overview while retaining live posting/interview summaries, required CV/application checks, employer interview selection, and the custom Role autocomplete. `index.css` and `primitives.tsx` already matched `origin/main`.
+- Verification: `AI_API_KEY= uv run pytest -v backend/tests` — 41 passed (blanked the inherited key for the unconfigured-default test); `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2230 modules transformed.
