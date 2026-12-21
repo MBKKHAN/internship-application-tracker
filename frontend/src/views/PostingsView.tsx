@@ -1,3 +1,4 @@
+
 import { useCallback, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Plus, Search, X } from 'lucide-react'
@@ -86,6 +87,22 @@ function StudentPostings() {
   const [coverNote, setCoverNote] = useState('')
   const [profileLoading, setProfileLoading] = useState(false)
   const [fileError, setFileError] = useState<string | null>(null)
+
+  const categories = useMemo(() => (
+    [...new Set(
+      (resource.data ?? [])
+        .map((posting) => posting.category?.trim())
+        .filter((value): value is string => Boolean(value)),
+    )].sort((a, b) => a.localeCompare(b))
+  ), [resource.data])
+
+  const locations = useMemo(() => (
+    [...new Set(
+      (resource.data ?? [])
+        .map((posting) => posting.location?.trim())
+        .filter((value): value is string => Boolean(value)),
+    )].sort((a, b) => a.localeCompare(b))
+  ), [resource.data])
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
@@ -182,31 +199,56 @@ function StudentPostings() {
       setBusyId(null)
     }
   }
+
   return (
     <section className="space-y-5">
       <header>
         <p className="text-sm text-[var(--text-secondary)]">Student opportunities</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight">Approved postings</h2>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight">Internship Opportunities</h2>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">Only approved and open postings appear here. Availability is rechecked when you apply.</p>
       </header>
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <label className="relative text-xs text-[var(--text-muted)]">Search
           <Search size={14} className="absolute left-3 top-[34px] text-[var(--text-muted)]" aria-hidden="true" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Title, company, details" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white pl-9 pr-3 text-sm text-[var(--text-primary)]" />
         </label>
+
         <label className="text-xs text-[var(--text-muted)]">Category
-          <input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Any category" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]" />
+          <input
+            list="internship-category-options"
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+            placeholder="Any category"
+            className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]"
+          />
+          <datalist id="internship-category-options">
+            {categories.map((item) => <option key={item} value={item} />)}
+          </datalist>
         </label>
+
         <label className="text-xs text-[var(--text-muted)]">Work mode
           <input value={workMode} onChange={(event) => setWorkMode(event.target.value)} placeholder="Remote, hybrid…" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]" />
         </label>
+
         <label className="text-xs text-[var(--text-muted)]">Location
-          <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Any location" className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]" />
+          <input
+            list="internship-location-options"
+            value={location}
+            onChange={(event) => setLocation(event.target.value)}
+            placeholder="Any location"
+            className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]"
+          />
+          <datalist id="internship-location-options">
+            {locations.map((item) => <option key={item} value={item} />)}
+          </datalist>
         </label>
       </div>
-      {resource.loading && <p className="text-sm text-[var(--text-muted)]">Loading approved postings…</p>}
+
+      {resource.loading && <p className="text-sm text-[var(--text-muted)]">Loading internship opportunities…</p>}
       {(resource.error || mutationError) && <p role="alert" className="text-sm text-[var(--accent-rose)]">{mutationError ?? resource.error}</p>}
       {notice && <p role="status" className="text-sm text-[var(--accent-emerald)]">{notice}</p>}
+
       <div className="grid gap-3 xl:grid-cols-2">
         {filtered.map((posting) => (
           <GlassCard key={posting.id} className="p-5">
@@ -230,8 +272,9 @@ function StudentPostings() {
             </div>
           </GlassCard>
         ))}
-        {!resource.loading && filtered.length === 0 && <GlassCard className="p-8 text-center text-sm text-[var(--text-secondary)] xl:col-span-2">No approved open postings match these filters.</GlassCard>}
+        {!resource.loading && filtered.length === 0 && <GlassCard className="p-8 text-center text-sm text-[var(--text-secondary)] xl:col-span-2">No internship opportunities match these filters.</GlassCard>}
       </div>
+
       {selectedPostingForApply && (
         <div role="dialog" aria-modal="true" aria-labelledby="apply-modal-title" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
           <GlassCard className="max-h-[92vh] w-full max-w-3xl overflow-y-auto border border-white/70 bg-white/90 p-5 shadow-2xl backdrop-blur-2xl md:p-7">
@@ -253,6 +296,7 @@ function StudentPostings() {
                 <X size={17} aria-hidden="true" />
               </button>
             </div>
+
             {profileLoading ? (
               <p className="mt-6 text-sm text-[var(--text-secondary)]">Loading your saved CV details…</p>
             ) : (
@@ -265,6 +309,7 @@ function StudentPostings() {
                     )}
                   </div>
                 )}
+
                 <div className="grid gap-4 md:grid-cols-2">
                   <label className="text-sm text-[var(--text-secondary)]">Full name
                     <input value={user?.full_name ?? ''} readOnly aria-readonly="true" className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline)] bg-slate-50 px-3 text-[var(--text-secondary)]" />
@@ -313,6 +358,7 @@ function StudentPostings() {
                     <textarea rows={3} maxLength={5000} value={coverNote} onChange={(event) => setCoverNote(event.target.value)} placeholder="Add a short note for the recruiter…" className="mt-1.5 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2 text-[var(--text-primary)]" />
                   </label>
                 </div>
+
                 <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--hairline)] pt-4">
                   <button type="button" disabled={busyId === selectedPostingForApply.id} onClick={() => setSelectedPostingForApply(null)} className="h-10 rounded-lg border border-[var(--hairline-strong)] px-4 text-sm text-[var(--text-secondary)] disabled:opacity-50">Cancel</button>
                   <button type="submit" disabled={busyId === selectedPostingForApply.id || Boolean(fileError)} className="h-10 rounded-lg border border-emerald-800/20 bg-emerald-800/[0.07] px-4 text-sm font-medium text-[var(--accent-emerald)] disabled:opacity-50">

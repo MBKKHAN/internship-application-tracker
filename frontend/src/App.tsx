@@ -1,5 +1,4 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Bookmark,
   Building2,
@@ -45,9 +44,9 @@ const navigation: {
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, roles: ['STUDENT', 'EMPLOYER', 'PLACEMENT_OFFICER'] },
   { id: 'companies', label: 'Companies', icon: Building2, roles: ['STUDENT'] },
   { id: 'profiles', label: 'Profiles', icon: UserRound, roles: ['STUDENT', 'EMPLOYER'] },
-  { id: 'postings', label: 'Browse Internships', icon: BriefcaseBusiness, roles: ['STUDENT', 'EMPLOYER'] },
+  { id: 'postings', label: 'Postings', icon: BriefcaseBusiness, roles: ['STUDENT', 'EMPLOYER'] },
   { id: 'applications', label: 'Applications', icon: TableProperties, roles: ['STUDENT', 'EMPLOYER'] },
-  { id: 'saved', label: 'Saved Internships', icon: Bookmark, roles: ['STUDENT'] },
+  { id: 'saved', label: 'Saved', icon: Bookmark, roles: ['STUDENT'] },
   { id: 'interviews', label: 'Interviews', icon: CalendarClock, roles: ['STUDENT', 'EMPLOYER'] },
   { id: 'approvals', label: 'Approvals', icon: ClipboardCheck, roles: ['PLACEMENT_OFFICER'] },
   { id: 'settings', label: 'Settings', icon: Settings, roles: ['STUDENT', 'EMPLOYER', 'PLACEMENT_OFFICER'] },
@@ -57,16 +56,20 @@ function App() {
   const { user, loading } = useAuth()
   const [activeView, setActiveView] = useState<NavigationView>('overview')
 
+  useEffect(() => {
+    setActiveView('overview')
+  }, [user?.id, user?.role])
+
   const viewTitle: Record<NavigationView, string> = {
-    overview: 'Pipeline overview',
+    overview: 'Dashboard',
     applications: 'Applications',
     companies: 'Company profiles',
-    profiles: 'Profiles',
-    postings: 'Browse Internships',
-    saved: 'Saved Internships',
+    profiles: 'Profile',
+    postings: 'Internship opportunities',
+    saved: 'Saved internships',
     interviews: 'Interview schedule',
     approvals: 'Approvals',
-    settings: 'Account & settings',
+    settings: 'Settings',
   }
 
   if (loading) {
@@ -83,13 +86,15 @@ function App() {
   if (!user) return <AuthView />
 
   const actualRole = user.role
-  const visibleNavigation = navigation.filter((item) =>
-    item.roles.includes(actualRole),
+  const visibleNavigation = navigation.filter(
+    (item) => item.roles.includes(actualRole),
   )
 
-  const visibleView = visibleNavigation.some((item) => item.id === activeView)
+  const visibleView = visibleNavigation.some(
+    (item) => item.id === activeView,
+  )
     ? activeView
-    : visibleNavigation[0]?.id ?? 'settings'
+    : 'overview'
 
   return (
     <AppShell
@@ -97,12 +102,9 @@ function App() {
       activeView={visibleView}
       onNavigate={setActiveView}
       title={viewTitle[visibleView]}
-      profileIcon={<UserRound size={17} aria-hidden="true" />}
       actualRole={actualRole}
     >
-      {visibleView === 'overview' && (
-        <PipelineOverview onNavigate={setActiveView} />
-      )}
+      {visibleView === 'overview' && <PipelineOverview />}
 
       {visibleView === 'applications' && (
         <ApplicationsView

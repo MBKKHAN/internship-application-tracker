@@ -201,3 +201,15 @@ export type InterviewInput = {
   mode_or_link: string
   meeting_notes: string | null
 }
+
+export type Notification = {
+  id: number
+  title: string
+  body: string
+  read_at: string | null
+  created_at: string
+}
+
+export type NotificationReadAllResponse = {
+  updated: number
+}
