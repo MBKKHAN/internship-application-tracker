@@ -13,6 +13,7 @@ from backend.app.db.session import get_async_db
 from backend.app.modules.auth.router import router as auth_router
 from backend.app.modules.applications.router import router as applications_router
 from backend.app.modules.approvals.routers.approvals import router as approvals_router
+from backend.app.modules.ai.router import router as ai_router
 from backend.app.modules.interviews.routers.interviews import router as interviews_router
 from backend.app.modules.internship_postings.routers.postings import router as postings_router
 from backend.app.modules.notifications.routers.notifications import router as notifications_router
@@ -34,6 +35,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router, prefix="/api/v1/auth")
+app.include_router(ai_router, prefix="/api/v1/ai")
 app.include_router(applications_router, prefix="/api/v1/applications")
 app.include_router(profiles_router, prefix="/api/v1/profiles")
 app.include_router(approvals_router, prefix="/api/v1/approvals")

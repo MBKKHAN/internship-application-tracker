@@ -18,6 +18,7 @@ import type { UserRole } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { useWorkspace } from '../data/WorkspaceContext'
 import { workflowApi } from '../api/workflows'
+import { AiAssistantDrawer } from './AiAssistantDrawer'
 
 type NavigationItem = {
   id: NavigationView
@@ -252,6 +253,22 @@ export function AppShell({
     .join('')
     .toUpperCase()
 
+  const renderSidebarUserCard = () => (
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-white/80 bg-white/70 p-3 backdrop-blur-lg">
+      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d6b88d] bg-[#fbf6ee] text-xs font-semibold text-[#855818]">
+        {initials || 'MB'}
+      </div>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+          {displayName}
+        </p>
+        <p className="truncate text-[10px] text-[var(--text-muted)]">
+          {user?.email}
+        </p>
+      </div>
+    </div>
+  )
+
   const sidebarSections: Array<{
     label: string
     ids: NavigationView[]
@@ -405,23 +422,7 @@ export function AppShell({
           aria-hidden="true"
         />
 
-        <div className="flex items-center gap-3 rounded-xl border border-white/80 bg-white/70 p-3 backdrop-blur-lg">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d6b88d] bg-[#fbf6ee] text-xs font-semibold text-[#855818]">
-            {initials || 'IA'}
-          </div>
-
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold tracking-tight">
-              {displayName}
-            </p>
-            <p className="truncate text-[10px] text-[var(--text-muted)]">
-              {user?.email}
-            </p>
-            <p className="mt-1 inline-flex rounded-full border border-amber-800/20 bg-amber-800/[0.05] px-2 py-0.5 text-[9px] text-[var(--accent-amber)]">
-              {roleName[actualRole]}
-            </p>
-          </div>
-        </div>
+        {renderSidebarUserCard()}
 
         <nav className="mt-6 space-y-5" aria-label="Primary navigation">
           {renderSidebarNavigation()}
@@ -456,10 +457,6 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="max-w-[112px] truncate rounded-full border border-amber-800/20 bg-amber-800/[0.05] px-2 py-1 text-[10px] text-[var(--accent-amber)] sm:max-w-none sm:px-2.5 sm:text-xs">
-              {roleName[actualRole]}
-            </span>
-
             <label className="relative hidden md:block">
               <Search
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
@@ -631,13 +628,8 @@ export function AppShell({
             />
 
             <aside className="absolute inset-y-0 left-0 w-[min(290px,85vw)] overflow-y-auto border-r border-[var(--hairline)] bg-[#fffdfa] px-4 py-5 shadow-2xl">
-              <div className="mb-6 flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-semibold">{displayName}</p>
-                  <p className="mt-1 text-xs text-[var(--text-muted)]">
-                    {roleName[actualRole]}
-                  </p>
-                </div>
+              <div className="flex items-center justify-between">
+                {renderSidebarUserCard()}
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
@@ -648,7 +640,7 @@ export function AppShell({
                 </button>
               </div>
 
-              <nav className="space-y-5" aria-label="Mobile primary navigation">
+              <nav className="mt-6 space-y-5" aria-label="Mobile primary navigation">
                 {renderSidebarNavigation()}
               </nav>
             </aside>
@@ -680,6 +672,7 @@ export function AppShell({
             </button>
           ))}
         </nav>
+        <AiAssistantDrawer />
       </div>
     </div>
   )

@@ -16,6 +16,35 @@ import type {
   StudentProfileUpdate,
 } from './types'
 
+export type AiStatusResponse = {
+  enabled: boolean
+  model: string | null
+  provider: string
+}
+
+export type AiChatMessage = {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export type AiChatRequest = {
+  messages: AiChatMessage[]
+  context?: string | null
+  attachment_name?: string
+  attachment_content?: string
+}
+
+export type AiChatResponse = {
+  reply: string
+  model: string
+}
+
+export const getAiStatus = () =>
+  apiClient.get<AiStatusResponse>('/ai/status')
+
+export const sendAiChat = (payload: AiChatRequest) =>
+  apiClient.post<AiChatResponse>('/ai/chat', payload)
+
 export const workflowApi = {
   getApprovalCompanies: (queue: ApprovalQueue) =>
     apiClient.get<EmployerCompanyProfile[]>(`/approvals/companies?queue=${queue}`),

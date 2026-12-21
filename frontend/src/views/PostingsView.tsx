@@ -2,7 +2,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Plus, Search, X } from 'lucide-react'
-import type { ApiError } from '../api/client'
 import { workflowApi } from '../api/workflows'
 import type {
   EmployerCompanyProfile,
@@ -43,6 +42,21 @@ const emptyApplyCvForm: ApplyCvForm = {
 }
 
 const maxResumeFileSize = 1.5 * 1024 * 1024
+
+function formatError(error: unknown, fallback: string): string {
+  if (typeof error === 'object' && error !== null && 'detail' in error) {
+    if (typeof error.detail === 'string') return error.detail
+  }
+  if (error instanceof Error && error.message) return error.message
+  return fallback
+}
+
+function isNotFoundError(error: unknown): boolean {
+  return typeof error === 'object'
+    && error !== null
+    && 'status' in error
+    && error.status === 404
+}
 
 function readPdfDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -122,7 +136,7 @@ function StudentPostings() {
       await workflowApi.addSaved(posting.id)
       setNotice(`${posting.title} added to saved internships.`)
     } catch (caught) {
-      setMutationError((caught as ApiError).detail ?? 'Posting could not be saved')
+      setMutationError(formatError(caught, 'Posting could not be saved'))
     } finally {
       setBusyId(null)
     }
@@ -148,10 +162,10 @@ function StudentPostings() {
         portfolioUrl: profile.portfolio_url ?? '',
       })
     } catch (caught) {
-      if (typeof caught === 'object' && caught !== null && 'status' in caught && caught.status === 404) {
+      if (isNotFoundError(caught)) {
         setCvForm(emptyApplyCvForm)
       } else {
-        setMutationError((caught as ApiError).detail ?? 'Student profile could not be loaded')
+        setMutationError(formatError(caught, 'Student profile could not be loaded'))
       }
     } finally {
       setProfileLoading(false)
@@ -162,6 +176,31 @@ function StudentPostings() {
     event.preventDefault()
     if (!selectedPostingForApply) return
 
+    const requiredFields: string[] = []
+    if (!cvForm.universityId.trim()) requiredFields.push('University ID')
+    if (!cvForm.department.trim()) requiredFields.push('Department / Major')
+    const graduationYear = Number(cvForm.graduationYear)
+    if (
+      !cvForm.graduationYear.trim()
+      || !Number.isInteger(graduationYear)
+      || graduationYear < 1900
+      || graduationYear > 2200
+    ) {
+      requiredFields.push('Graduation Year')
+    }
+    const skills = cvForm.skills.split(',').map((skill) => skill.trim()).filter(Boolean)
+    if (skills.length === 0) requiredFields.push('Skills')
+    if (requiredFields.length > 0 || (!cvForm.cvSummary.trim() && !selectedCvFile)) {
+      const missingAcademicFields = requiredFields.length > 0
+        ? `Complete: ${requiredFields.join(', ')}.`
+        : ''
+      const missingCv = !cvForm.cvSummary.trim() && !selectedCvFile
+        ? 'Add a CV Summary or attach a PDF resume.'
+        : ''
+      setMutationError([missingAcademicFields, missingCv].filter(Boolean).join(' '))
+      return
+    }
+
     setBusyId(selectedPostingForApply.id)
     setMutationError(null)
     try {
@@ -169,8 +208,8 @@ function StudentPostings() {
       const profilePayload: StudentProfileUpdate = {
         university_id: cvForm.universityId.trim() || null,
         department: cvForm.department.trim() || null,
-        graduation_year: cvForm.graduationYear.trim() ? Number(cvForm.graduationYear) : null,
-        skills_json: cvForm.skills.split(',').map((skill) => skill.trim()).filter(Boolean),
+        graduation_year: graduationYear,
+        skills_json: skills,
         cv_summary: cvForm.cvSummary.trim() || null,
         portfolio_url: cvForm.portfolioUrl.trim() || null,
       }
@@ -194,7 +233,7 @@ function StudentPostings() {
       setSelectedCvFile(null)
       setCoverNote('')
     } catch (caught) {
-      setMutationError((caught as ApiError).detail ?? (caught instanceof Error ? caught.message : 'Application could not be submitted'))
+      setMutationError(formatError(caught, 'Application could not be submitted'))
     } finally {
       setBusyId(null)
     }
@@ -301,13 +340,13 @@ function StudentPostings() {
               <p className="mt-6 text-sm text-[var(--text-secondary)]">Loading your saved CV details…</p>
             ) : (
               <form onSubmit={submitApplication} className="mt-5 space-y-5">
-                {(mutationError || !cvForm.cvSummary.trim() || !cvForm.skills.trim()) && (
-                  <div className="rounded-xl border border-amber-700/25 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-[var(--accent-amber)]">
-                    {mutationError && <p role="alert">{mutationError}</p>}
-                    {(!cvForm.cvSummary.trim() || !cvForm.skills.trim()) && (
-                      <p>Complete your CV summary and skills so the recruiter receives a useful frozen CV snapshot.</p>
-                    )}
-                  </div>
+                <p className="text-xs leading-5 text-[var(--text-muted)]">
+                  University ID, department, graduation year, and at least one skill are required. Add a CV summary or attach a PDF resume.
+                </p>
+                {mutationError && (
+                  <p role="alert" className="rounded-xl border border-amber-700/25 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-[var(--accent-amber)]">
+                    {mutationError}
+                  </p>
                 )}
 
                 <div className="grid gap-4 md:grid-cols-2">
@@ -316,16 +355,16 @@ function StudentPostings() {
                     <span className="mt-1 block text-[10px] text-[var(--text-muted)]">Managed by your account profile</span>
                   </label>
                   <label className="text-sm text-[var(--text-secondary)]">University ID
-                    <input maxLength={80} value={cvForm.universityId} onChange={(event) => setCvForm((form) => ({ ...form, universityId: event.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
+                    <input required maxLength={80} value={cvForm.universityId} onChange={(event) => setCvForm((form) => ({ ...form, universityId: event.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
                   </label>
                   <label className="text-sm text-[var(--text-secondary)]">Department / Major
-                    <input maxLength={200} value={cvForm.department} onChange={(event) => setCvForm((form) => ({ ...form, department: event.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
+                    <input required maxLength={200} value={cvForm.department} onChange={(event) => setCvForm((form) => ({ ...form, department: event.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
                   </label>
                   <label className="text-sm text-[var(--text-secondary)]">Graduation year
-                    <input type="number" min={1900} max={2200} value={cvForm.graduationYear} onChange={(event) => setCvForm((form) => ({ ...form, graduationYear: event.target.value }))} className="tabular mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
+                    <input required type="number" min={1900} max={2200} value={cvForm.graduationYear} onChange={(event) => setCvForm((form) => ({ ...form, graduationYear: event.target.value }))} className="tabular mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
                   </label>
                   <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Skills (comma separated)
-                    <input maxLength={2000} value={cvForm.skills} onChange={(event) => setCvForm((form) => ({ ...form, skills: event.target.value }))} placeholder="Research, Python, communication…" className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
+                    <input required maxLength={2000} value={cvForm.skills} onChange={(event) => setCvForm((form) => ({ ...form, skills: event.target.value }))} placeholder="Research, Python, communication…" className="mt-1.5 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
                   </label>
                   <label className="text-sm text-[var(--text-secondary)] md:col-span-2">CV summary
                     <textarea rows={4} maxLength={5000} value={cvForm.cvSummary} onChange={(event) => setCvForm((form) => ({ ...form, cvSummary: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2 text-[var(--text-primary)]" />
@@ -416,7 +455,7 @@ function PostingEditor({
         category: category.trim() || null,
       })
     } catch (caught) {
-      setError((caught as ApiError).detail ?? 'Posting could not be saved')
+      setError(formatError(caught, 'Posting could not be saved'))
     } finally {
       setSaving(false)
     }
@@ -501,7 +540,7 @@ function EmployerPostings() {
       await workflowApi.setPostingOpen(posting.id, !posting.is_open)
       postings.reload()
     } catch (caught) {
-      setError((caught as ApiError).detail ?? 'Posting availability could not be changed')
+      setError(formatError(caught, 'Posting availability could not be changed'))
     } finally {
       setBusyId(null)
     }

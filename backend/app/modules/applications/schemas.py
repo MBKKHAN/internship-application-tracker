@@ -55,7 +55,7 @@ class ApplicationCreate(BaseModel):
     notes: str | None = None
     location: str | None = Field(default=None, max_length=200)
     salary: Decimal | None = Field(default=None, ge=0)
-    link: str | None = Field(default=None, max_length=500)
+    link: str | None = Field(default=None, max_length=3_000_000)
 
 
 class ApplicationUpdate(BaseModel):

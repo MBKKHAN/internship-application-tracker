@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { X } from 'lucide-react'
 import type { ApiError } from '../api/client'
@@ -121,6 +121,7 @@ export function ApplicationModal({
 
   const [role, setRole] = useState(application?.role ?? '')
   const [roleError, setRoleError] = useState<string | null>(null)
+  const [roleSuggestionsOpen, setRoleSuggestionsOpen] = useState(false)
   const [companyId, setCompanyId] = useState(application?.company_id?.toString() ?? '')
   const [status, setStatus] = useState<ApplicationStatus>(application?.status ?? 'saved')
   const [location, setLocation] = useState(application?.location ?? '')
@@ -129,6 +130,13 @@ export function ApplicationModal({
   const [notes, setNotes] = useState(application?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  const filteredRoleSuggestions = useMemo(() => {
+    const term = role.trim().toLowerCase()
+    return ROLE_SUGGESTIONS
+      .filter((suggestion) => !term || suggestion.toLowerCase().includes(term))
+      .slice(0, 30)
+  }, [role])
 
   useEffect(() => {
     document.body.style.overflow = 'hidden'
@@ -139,6 +147,14 @@ export function ApplicationModal({
 
   const handleRoleChange = (value: string) => {
     setRole(value)
+    setRoleSuggestionsOpen(true)
+    setRoleError(null)
+    setError(null)
+  }
+
+  const selectRoleSuggestion = (suggestion: string) => {
+    setRole(suggestion)
+    setRoleSuggestionsOpen(false)
     setRoleError(null)
     setError(null)
   }
@@ -230,28 +246,68 @@ export function ApplicationModal({
         </div>
 
         <form className="mt-7 space-y-5" onSubmit={submit}>
-          <label className="block text-sm text-[var(--text-secondary)]">
-            Role
+          <div className="block text-sm text-[var(--text-secondary)]">
+            <label htmlFor="application-role">Role</label>
+            <div
+              className="relative mt-2"
+              onBlur={(event) => {
+                if (
+                  !(event.relatedTarget instanceof Node)
+                  || !event.currentTarget.contains(event.relatedTarget)
+                ) {
+                  setRoleSuggestionsOpen(false)
+                }
+              }}
+            >
             <input
+              id="application-role"
               required
               maxLength={200}
-              list="application-role-suggestions"
               autoComplete="off"
               value={role}
+              onFocus={() => setRoleSuggestionsOpen(true)}
               onChange={(event) => handleRoleChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setRoleSuggestionsOpen(false)
+                if (event.key === 'ArrowDown' && filteredRoleSuggestions.length > 0) {
+                  event.preventDefault()
+                  document.getElementById('application-role-option-0')?.focus()
+                }
+              }}
+              aria-autocomplete="list"
+              aria-expanded={roleSuggestionsOpen && filteredRoleSuggestions.length > 0}
+              aria-controls="application-role-suggestions"
               aria-invalid={Boolean(roleError)}
               aria-describedby={roleError ? 'role-error' : 'role-help'}
               placeholder="Start typing a role title"
-              className={`mt-2 h-11 w-full rounded-lg border bg-white px-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] ${
+              className={`h-11 w-full rounded-lg border bg-white px-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] ${
                 roleError ? 'border-rose-500' : 'border-[var(--hairline-strong)]'
               }`}
             />
 
-            <datalist id="application-role-suggestions">
-              {ROLE_SUGGESTIONS.map((suggestion) => (
-                <option key={suggestion} value={suggestion} />
-              ))}
-            </datalist>
+            {roleSuggestionsOpen && filteredRoleSuggestions.length > 0 && (
+              <ul
+                id="application-role-suggestions"
+                role="listbox"
+                className="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-lg border border-[var(--hairline-strong)] bg-white/95 p-1 shadow-xl backdrop-blur-xl"
+              >
+                {filteredRoleSuggestions.map((suggestion, index) => (
+                  <li key={suggestion} role="presentation">
+                    <button
+                      id={`application-role-option-${index}`}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onClick={() => selectRoleSuggestion(suggestion)}
+                      className="w-full rounded-md px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[#fbf6ee]"
+                    >
+                      {suggestion}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            </div>
 
             <span id="role-help" className="mt-1.5 block text-xs text-[var(--text-muted)]">
               Choose a suggestion or enter your own role title.
@@ -262,7 +318,7 @@ export function ApplicationModal({
                 {roleError}
               </span>
             )}
-          </label>
+          </div>
 
           <label className="block text-sm text-[var(--text-secondary)]">
             Company

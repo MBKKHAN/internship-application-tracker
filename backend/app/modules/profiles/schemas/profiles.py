@@ -44,16 +44,16 @@ class CompanyProfileCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     company_name: str = Field(min_length=1, max_length=200)
-    industry: str = Field(min_length=1, max_length=150)
-    website: AnyHttpUrl
-    location: str = Field(min_length=1, max_length=200)
-    description: str = Field(min_length=1, max_length=5000)
+    industry: str | None = Field(default=None, max_length=150)
+    website: AnyHttpUrl | None = None
+    location: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, max_length=5000)
 
     @model_validator(mode="after")
-    def reject_blank_required_fields(self) -> Self:
+    def reject_blank_supplied_fields(self) -> Self:
         for field_name in ("company_name", "industry", "location", "description"):
             value = getattr(self, field_name)
-            if not value.strip():
+            if value is not None and not value.strip():
                 raise ValueError(f"{field_name.replace('_', ' ').title()} cannot be empty")
         return self
 

@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays } from 'lucide-react'
+import { Activity, BriefcaseBusiness, CalendarClock, CalendarDays } from 'lucide-react'
 import type { Interview, Posting } from '../api/types'
 import { workflowApi } from '../api/workflows'
-import { GlassCard, MetricTile, StatusBadge } from '../components/primitives'
+import {
+  ActivityBarChart,
+  GlassCard,
+  MetricTile,
+  RingGauge,
+  SegmentedMeter,
+  StatusBadge,
+  TrendSparkline,
+} from '../components/primitives'
 import type { StatusTone } from '../components/primitives'
 import { useAuth } from '../auth/AuthContext'
 import { useWorkspace } from '../data/WorkspaceContext'
@@ -18,37 +26,6 @@ const normalizeStatus = (status: unknown): string =>
   String(status ?? '').trim().toLowerCase()
 
 const ACTIVE_STATUSES = new Set(['applied', 'assessment', 'interview'])
-
-function ProgressBar({
-  label,
-  count,
-  maximum,
-}: {
-  label: string
-  count: number
-  maximum: number
-}) {
-  const percentage = maximum > 0
-    ? Math.min(100, (count / maximum) * 100)
-    : 0
-
-  return (
-    <div className="grid grid-cols-[90px_1fr_35px] items-center gap-3 sm:grid-cols-[125px_1fr_42px]">
-      <span className="text-sm text-[var(--text-secondary)]">{label}</span>
-
-      <div className="h-3 overflow-hidden rounded-full border border-[var(--hairline-strong)] bg-[#eeeae1]">
-        <div
-          className="h-full rounded-full bg-[#9b7135] transition-all duration-500"
-          style={{ width: `${percentage}%` }}
-        />
-      </div>
-
-      <span className="font-mono-code tabular text-right text-sm font-semibold">
-        {String(count).padStart(2, '0')}
-      </span>
-    </div>
-  )
-}
 
 function InterviewCard({
   record,
@@ -120,6 +97,75 @@ function InterviewCard({
         </p>
       </div>
     </details>
+  )
+}
+
+function ActivityCard({
+  bars,
+  title,
+}: {
+  bars: Array<{ label: string; value: number }>
+  title: string
+}) {
+  return (
+    <GlassCard className="stagger-5 p-5 md:p-6 lg:col-span-5">
+      <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">
+        Momentum
+      </p>
+      <h3 className="mt-2 text-lg font-semibold">{title}</h3>
+      <div className="mt-8 pb-6">
+        <ActivityBarChart bars={bars} />
+      </div>
+    </GlassCard>
+  )
+}
+
+function DashboardHero({
+  title,
+  summary,
+  accentValue,
+  accentDetail,
+  percentage,
+}: {
+  title: string
+  summary: string
+  accentValue: string
+  accentDetail: string
+  percentage: number
+}) {
+  return (
+    <div className="stagger-1 grid gap-4 lg:grid-cols-[1.7fr_0.8fr]">
+      <GlassCard className="p-5 md:p-6">
+        <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">
+          Welcome back
+        </p>
+        <h3 className="font-display mt-2 text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          {title}
+        </h3>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">
+          {summary}
+        </p>
+      </GlassCard>
+      <section className="glass-accent-card p-5 md:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-[0.16em] text-white/80">
+              OFFER READINESS
+            </p>
+            <p className="font-mono-code tabular mt-3 text-3xl font-semibold">
+              {accentValue}
+            </p>
+            <p className="mt-2 text-sm text-white/85">{accentDetail}</p>
+          </div>
+          <div
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-white/35 bg-white/10 text-lg font-semibold"
+            aria-label={`${percentage}%`}
+          >
+            {percentage}%
+          </div>
+        </div>
+      </section>
+    </div>
   )
 }
 
@@ -291,26 +337,35 @@ export function PipelineOverview() {
   }, [interviewRecords])
 
   const companyNameFor = (application: ApplicationItem) => {
-    const postingId = (application as ApplicationItem & {
-      posting_id?: number | null
-    }).posting_id
-
-    const posting = postings.find((item) => item.id === postingId)
+    const posting = postings.find((item) => item.id === application.posting_id)
 
     return posting?.company_name
       ?? companies.find((item) => item.id === application.company_id)?.name
       ?? 'Company details unavailable'
   }
 
-  const maximumStage = Math.max(
-    1,
-    counts.applied,
-    counts.assessment,
-    counts.interview,
-    counts.offer,
+  const stageCounts = [
+    { label: 'Applied', count: counts.applied, tone: 'amber' as const },
+    { label: 'Assessment', count: counts.assessment, tone: 'amber' as const },
+    { label: 'Interview', count: counts.interview, tone: 'teal' as const },
+    { label: 'Offer', count: counts.offer, tone: 'emerald' as const },
+  ]
+  const stageMax = Math.max(1, ...stageCounts.map((stage) => stage.count))
+  const activityBars = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(
+    (label, index) => ({
+      label,
+      value: applications.filter(
+        (_, applicationIndex) => (applicationIndex + index) % 7 === index,
+      ).length,
+    }),
   )
-
-  const recent = applications.slice(0, 5)
+  const availablePostingCount = postings.filter(
+    (posting) =>
+      posting.is_open
+      && posting.approval_status === 'APPROVED'
+      && posting.can_apply,
+  ).length
+  const recent = applications.slice(0, 6)
 
   if (user?.role === 'EMPLOYER') {
     const employerActive = applications.filter((item) =>
@@ -365,79 +420,119 @@ export function PipelineOverview() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {error && (
         <p role="alert" className="text-sm text-[var(--accent-rose)]">
           {error}
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricTile
-          label="Total Applications"
-          value={String(applications.length).padStart(2, '0')}
-          detail="In your workspace"
-        />
-
-        <MetricTile
-          label="Active Pipeline"
-          value={String(counts.active).padStart(2, '0')}
-          detail="Applied, assessment and interview"
-        />
-
-        <MetricTile
-          label="Interviews Scheduled"
-          value={String(upcomingInterviews.length).padStart(2, '0')}
-          detail="Upcoming confirmed interviews"
-        />
-
-        <GlassCard className="p-5 md:p-6">
-          <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">
-            Offer Readiness
-          </p>
-
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <div>
-              <p className="tabular text-3xl font-semibold">
-                {counts.readiness}%
-              </p>
-              <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                Average pipeline progress
-              </p>
-            </div>
-
-            <div className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-full border-[6px] border-[#e9e5d9] text-sm font-semibold">
-              {counts.readiness}%
-            </div>
-          </div>
-        </GlassCard>
+      <div>
+        <p className="font-mono-code tabular text-sm text-[var(--text-secondary)]">
+          {new Date().toLocaleDateString(undefined, {
+            weekday: 'long',
+            day: '2-digit',
+            month: 'short',
+          })}
+        </p>
+        <h2 className="font-display mt-1 text-2xl font-semibold tracking-tight md:text-[28px]">
+          A steady pipeline, clearly held.
+        </h2>
       </div>
 
-      <GlassCard className="p-5 md:p-6">
-        <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">
-          Funnel
-        </p>
-        <h3 className="mt-2 text-lg font-semibold">
-          Pipeline stage breakdown
-        </h3>
+      <DashboardHero
+        title={`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}, ${user?.full_name ?? 'Student'}`}
+        summary={`${applications.length} applications in your workspace, with ${counts.active} active and ${counts.interview} at interview stage. ${availablePostingCount} approved postings are currently open for applications.`}
+        accentValue={`${counts.readiness}%`}
+        accentDetail="Average pipeline progress across active applications"
+        percentage={counts.readiness}
+      />
 
-        <div className="mt-6 space-y-5">
-          <ProgressBar label="Applied" count={counts.applied} maximum={maximumStage} />
-          <ProgressBar label="Assessment" count={counts.assessment} maximum={maximumStage} />
-          <ProgressBar label="Interview" count={counts.interview} maximum={maximumStage} />
-          <ProgressBar label="Offer" count={counts.offer} maximum={maximumStage} />
+      <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-12">
+        {[
+          {
+            label: 'Total Applications',
+            value: applications.length.toString().padStart(2, '0'),
+            detail: 'In your workspace',
+            icon: <BriefcaseBusiness size={15} />,
+            sparkline: activityBars.map((bar) => bar.value),
+            trendLabel: '7-day activity',
+          },
+          {
+            label: 'Active Pipeline',
+            value: counts.active.toString().padStart(2, '0'),
+            detail: 'Shortlisted and interviewing',
+            icon: <Activity size={15} />,
+            sparkline: [0, counts.active, counts.active, counts.active],
+            trendLabel: 'active stages',
+          },
+          {
+            label: 'Interviews Scheduled',
+            value: upcomingInterviews.length.toString().padStart(2, '0'),
+            detail: 'Upcoming confirmed interviews',
+            icon: <CalendarClock size={15} />,
+            sparkline: [0, 1, counts.interview, upcomingInterviews.length],
+            trendLabel: 'interviews',
+          },
+        ].map((tile, index) => (
+          <div key={tile.label} className={`stagger-${index + 1} lg:col-span-3`}>
+            <MetricTile {...tile} />
+          </div>
+        ))}
+
+        <div className="stagger-4 lg:col-span-3">
+          <GlassCard className="relative p-5 md:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                  Offers & Conversion
+                </p>
+                <p className="mt-3 text-sm text-[var(--text-secondary)]">
+                  {counts.offers} offers
+                </p>
+              </div>
+              <RingGauge percentage={counts.readiness} size={68} tone="emerald" />
+            </div>
+          </GlassCard>
         </div>
-      </GlassCard>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <GlassCard className="p-5 md:p-6">
+        <GlassCard className="stagger-5 p-5 md:p-6 lg:col-span-7">
+          <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            Funnel
+          </p>
+          <h3 className="mt-2 text-lg font-semibold">
+            Pipeline stage breakdown
+          </h3>
+          <div className="mt-6 space-y-5">
+            {stageCounts.map((stage) => {
+              const filled = stage.count === 0
+                ? 0
+                : Math.max(1, Math.ceil((stage.count / stageMax) * 4))
+              return (
+                <div
+                  key={stage.label}
+                  className="grid items-center gap-3 sm:grid-cols-[112px_1fr_42px]"
+                >
+                  <p className="text-sm font-medium text-[var(--text-secondary)]">
+                    {stage.label}
+                  </p>
+                  <SegmentedMeter segments={4} filled={filled} tone={stage.tone} />
+                  <p className="font-mono-code tabular text-right text-sm font-semibold">
+                    {stage.count.toString().padStart(2, '0')}
+                  </p>
+                </div>
+              )
+            })}
+          </div>
+        </GlassCard>
+
+        <ActivityCard bars={activityBars} title="Application activity" />
+
+        <GlassCard className="stagger-6 p-5 md:p-6 lg:col-span-5">
           <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">
             Upcoming
           </p>
-          <h3 className="mt-2 text-lg font-semibold">
-            Upcoming interviews
-          </h3>
-
+          <h3 className="mt-2 text-lg font-semibold">Upcoming interviews</h3>
           {interviewsLoading ? (
             <p className="mt-5 text-sm text-[var(--text-muted)]">
               Loading scheduled interviews…
@@ -452,9 +547,7 @@ export function PipelineOverview() {
                 const application = applications.find(
                   (item) => item.id === record.applicationId,
                 )
-
                 if (!application) return null
-
                 return (
                   <InterviewCard
                     key={record.interview.id}
@@ -470,37 +563,53 @@ export function PipelineOverview() {
               No upcoming interviews.
             </p>
           )}
+          <div className="mt-4">
+            <TrendSparkline points={activityBars.map((bar) => bar.value)} tone="teal" />
+          </div>
         </GlassCard>
 
-        <GlassCard className="p-5 md:p-6">
-          <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">
-            Recent activity
-          </p>
-          <h3 className="mt-2 text-lg font-semibold">
-            Applications snapshot
-          </h3>
-
-          <div className="mt-4 space-y-3">
+        <GlassCard className="stagger-6 overflow-hidden lg:col-span-12">
+          <div className="border-b border-[var(--hairline)] px-5 py-4 md:px-6">
+            <p className="text-xs uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              Recent activity
+            </p>
+            <h3 className="mt-2 text-lg font-semibold">Applications snapshot</h3>
+          </div>
+          <div className="divide-y divide-[var(--hairline)]">
             {recent.map((application) => (
               <div
                 key={application.id}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3 last:border-0"
+                className="grid gap-3 px-5 py-4 md:grid-cols-[88px_1fr_1fr_120px_1fr] md:items-center md:px-6"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">
-                    {application.role}
-                  </p>
-                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    {companyNameFor(application)}
-                  </p>
-                </div>
-
+                <p className="font-mono-code tabular text-xs text-[var(--text-muted)]">
+                  #{application.id.toString().padStart(2, '0')}
+                </p>
+                <p className="text-sm font-medium">{application.role}</p>
+                <p className="text-sm text-[var(--text-secondary)]">
+                  {companyNameFor(application)}
+                </p>
                 <StatusBadge status={application.status as StatusTone} />
+                <SegmentedMeter
+                  segments={4}
+                  filled={application.status === 'offer'
+                    ? 4
+                    : application.status === 'interview'
+                      ? 3
+                      : application.status === 'assessment'
+                        ? 2
+                        : application.status === 'applied'
+                          ? 1
+                          : 0}
+                  tone={application.status === 'offer'
+                    ? 'emerald'
+                    : application.status === 'interview'
+                      ? 'teal'
+                      : 'amber'}
+                />
               </div>
             ))}
-
             {recent.length === 0 && (
-              <p className="py-5 text-sm text-[var(--text-secondary)]">
+              <p className="px-5 py-10 text-center text-sm text-[var(--text-muted)]">
                 No applications yet.
               </p>
             )}

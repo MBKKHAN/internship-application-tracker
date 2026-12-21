@@ -62,10 +62,10 @@ function InterviewsWorkspace({ role }: { role: 'STUDENT' | 'EMPLOYER' }) {
   }, [student])
 
   useEffect(() => {
-    if (student && !applicationId && applications.length > 0) {
+    if (!applicationId && applications.length > 0) {
       setApplicationId(String(applications[0].id))
     }
-  }, [student, applicationId, applications])
+  }, [applicationId, applications])
 
   const id = Number(applicationId) || null
 
@@ -175,35 +175,21 @@ function InterviewsWorkspace({ role }: { role: 'STUDENT' | 'EMPLOYER' }) {
       </header>
 
       <GlassCard className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
-        {student ? (
-          <label className="flex-1 text-xs text-[var(--text-muted)]">
-            Application
-            <select
-              value={applicationId}
-              onChange={(event) => setApplicationId(event.target.value)}
-              className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]"
-            >
-              <option value="">Select an application</option>
-              {applications.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.role} · #{item.id}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <label className="flex-1 text-xs text-[var(--text-muted)]">
-            Application ID
-            <input
-              type="number"
-              min={1}
-              value={applicationId}
-              onChange={(event) => setApplicationId(event.target.value)}
-              placeholder="Enter an application ID"
-              className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]"
-            />
-          </label>
-        )}
+        <label className="flex-1 text-xs text-[var(--text-muted)]">
+          Application
+          <select
+            value={applicationId}
+            onChange={(event) => setApplicationId(event.target.value)}
+            className="mt-1 h-10 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-sm text-[var(--text-primary)]"
+          >
+            <option value="">Select an application</option>
+            {applications.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.role} · #{item.id}
+              </option>
+            ))}
+          </select>
+        </label>
 
         {role === 'EMPLOYER' && id && (
           <button
@@ -221,20 +207,6 @@ function InterviewsWorkspace({ role }: { role: 'STUDENT' | 'EMPLOYER' }) {
         <p className="text-sm text-[var(--text-muted)]">
           No applications are available to review.
         </p>
-      )}
-
-      {application && (
-        <GlassCard className="p-4">
-          <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">
-            Selected application
-          </p>
-          <p className="mt-1 text-sm font-semibold">
-            {application.role} · #{application.id}
-          </p>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Company: {selectedCompanyName}
-          </p>
-        </GlassCard>
       )}
 
       {(resource.error || mutationError) && (
