@@ -1,7 +1,7 @@
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Plus, Save } from 'lucide-react'
+import { Plus, Save, Search, X } from 'lucide-react'
 import type { ApiError } from '../api/client'
 import { workflowApi } from '../api/workflows'
 import type {
@@ -50,6 +50,168 @@ const LOCATIONS = [
   'Remote',
   'Other',
 ]
+
+const CURATED_SKILLS = [
+  'Python', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'FastAPI', 'Java',
+  'C++', 'C#', 'SQL', 'PostgreSQL', 'Docker', 'AWS', 'Linux', 'Git',
+  'Machine Learning', 'Data Analysis', 'Data Science', 'UI/UX Design',
+  'Project Management', 'Communication', 'Flutter', 'DevOps', 'Azure',
+  'Google Cloud', 'Kubernetes', 'REST APIs', 'Cybersecurity', 'Power BI',
+]
+
+const QUICK_SKILLS = [
+  'Python', 'JavaScript', 'React', 'FastAPI', 'SQL', 'Git', 'Communication',
+]
+
+function normalizeSkill(value: string): string {
+  const trimmed = value.trim().replace(/\s+/g, ' ')
+  const exact = CURATED_SKILLS.find((skill) => skill.toLowerCase() === trimmed.toLowerCase())
+  if (exact) return exact
+  return trimmed
+    .split(' ')
+    .map((word) => word.length <= 3
+      ? word.toUpperCase()
+      : `${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}`)
+    .join(' ')
+}
+
+function validateSkill(value: string): string | null {
+  const skill = value.trim()
+  if (skill.length < 2 || skill.length > 32) return 'Skills must contain 2–32 characters.'
+  if (!/^[A-Za-z0-9.+#/ -]+$/.test(skill)) return 'Use only letters, numbers, spaces, and . + # / -.'
+  if (/^(.+)\1{3,}$/i.test(skill) || /(.)\1{4,}/i.test(skill)) return 'That skill looks like repeated keyboard-mash text.'
+  const standardTechPattern = /^(C\+\+|C#|F#|\.NET|Node\.?js|REST(?:\s+APIs?)?|API|SQL|AWS|GCP|UI|UX|QA|Git|DevOps|Linux|HTTP[S]?|iOS|AI|ML|IoT|JavaScript|TypeScript)$/i
+  if (!/[aeiouy]/i.test(skill) && !standardTechPattern.test(skill)) return 'Enter a recognizable skill name.'
+  return null
+}
+
+function SkillTagPicker({
+  skills,
+  onChange,
+}: {
+  skills: string[]
+  onChange: (skills: string[]) => void
+}) {
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const pickerRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
+  const closeDropdown = () => {
+    setOpen(false)
+    searchInputRef.current?.blur()
+  }
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeDropdown()
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [])
+
+  const suggestions = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    return CURATED_SKILLS
+      .filter((skill) => !skills.some((selected) => selected.toLowerCase() === skill.toLowerCase()))
+      .filter((skill) => !term || skill.toLowerCase().includes(term))
+      .slice(0, 20)
+  }, [query, skills])
+
+  const addSkill = (raw: string) => {
+    const normalized = normalizeSkill(raw)
+    const validationError = validateSkill(normalized)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+    if (skills.some((skill) => skill.toLowerCase() === normalized.toLowerCase())) {
+      setError('That skill is already selected.')
+      return
+    }
+    if (skills.length >= 15) {
+      setError('A maximum of 15 skills is allowed.')
+      return
+    }
+    onChange([...skills, normalized])
+    setQuery('')
+    setError(null)
+    closeDropdown()
+  }
+
+  const removeSkill = (skill: string) => {
+    onChange(skills.filter((item) => item !== skill))
+    setError(null)
+  }
+
+  return (
+    <div ref={pickerRef} className="mt-2">
+      <div className="flex min-h-11 flex-wrap items-center gap-2 rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2">
+        {skills.map((skill) => (
+          <span key={skill.toLowerCase()} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-800/20 bg-emerald-800/[0.06] px-2.5 py-1 text-xs font-medium text-[var(--accent-emerald)]">
+            {skill}
+            <button type="button" onClick={() => removeSkill(skill)} className="grid h-4 w-4 place-items-center rounded-full hover:bg-emerald-800/10" aria-label={`Remove ${skill}`}>
+              <X size={12} aria-hidden="true" />
+            </button>
+          </span>
+        ))}
+        <div className="relative min-w-[180px] flex-1">
+          <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+          <input
+            ref={searchInputRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onFocus={() => setOpen(true)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ',') {
+                event.preventDefault()
+                if (query.trim()) addSkill(query)
+              }
+              if (event.key === 'Escape') closeDropdown()
+            }}
+            placeholder="Search or add a skill"
+            className="h-8 w-full rounded-md border-0 bg-transparent pl-7 pr-2 text-sm text-[var(--text-primary)] outline-none"
+          />
+          {open && (
+            <div className="absolute left-0 top-10 z-30 max-h-48 w-full min-w-[260px] overflow-y-auto rounded-lg border border-[var(--hairline-strong)] bg-white p-1.5 shadow-xl">
+              <div className="sticky top-0 z-10 mb-1 flex justify-end bg-white">
+                <button type="button" onClick={closeDropdown} className="grid h-7 w-7 place-items-center rounded-md text-xs text-[var(--text-muted)] hover:bg-slate-100" aria-label="Close skill suggestions">
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </div>
+              {suggestions.map((skill) => (
+                <button type="button" key={skill} onClick={() => addSkill(skill)} className="block w-full rounded-md px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--surface-hover)]">
+                  {skill}
+                </button>
+              ))}
+              {suggestions.length === 0 && <p className="px-3 py-2 text-xs text-[var(--text-muted)]">No matching curated skills</p>}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {QUICK_SKILLS.filter((skill) => !skills.some((selected) => selected.toLowerCase() === skill.toLowerCase())).slice(0, 7).map((skill) => (
+          <button type="button" key={skill} onClick={() => addSkill(skill)} className="rounded-full border border-[var(--hairline)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:border-emerald-800/20 hover:text-[var(--accent-emerald)]">
+            + {skill}
+          </button>
+        ))}
+      </div>
+      {error && <p role="alert" className="mt-2 text-xs text-[var(--accent-rose)]">{error}</p>}
+      {!error && <p className="mt-2 text-[11px] text-[var(--text-muted)]">Up to 15 skills. Press Enter or comma to add a custom skill.</p>}
+    </div>
+  )
+}
 
 const approvalStyles: Record<ApprovalStatus, string> = {
   PENDING: 'border-amber-700/20 bg-amber-700/[0.06] text-[var(--accent-amber)]',
@@ -101,7 +263,14 @@ function StudentProfileForm() {
   const [success, setSuccess] = useState<string | null>(null)
 
   useEffect(() => {
-    if (resource.data) setForm(resource.data)
+    if (resource.data) {
+      const validLegacySkills = resource.data.skills_json
+        .map(normalizeSkill)
+        .filter((skill) => validateSkill(skill) === null)
+        .filter((skill, index, skills) => skills.findIndex((item) => item.toLowerCase() === skill.toLowerCase()) === index)
+        .slice(0, 15)
+      setForm({ ...resource.data, skills_json: validLegacySkills })
+    }
   }, [resource.data])
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -114,7 +283,11 @@ function StudentProfileForm() {
       university_id: form.university_id,
       department: form.department,
       graduation_year: form.graduation_year,
-      skills_json: form.skills_json,
+      skills_json: form.skills_json
+        .map(normalizeSkill)
+        .filter((skill) => validateSkill(skill) === null)
+        .filter((skill, index, skills) => skills.findIndex((item) => item.toLowerCase() === skill.toLowerCase()) === index)
+        .slice(0, 15),
       cv_summary: form.cv_summary,
       portfolio_url: form.portfolio_url,
     }
@@ -165,9 +338,10 @@ function StudentProfileForm() {
             <label className="text-sm text-[var(--text-secondary)]">Portfolio URL
               <input type="url" value={form.portfolio_url ?? ''} onChange={(event) => setField('portfolio_url', event.target.value || null)} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
             </label>
-            <label className="text-sm text-[var(--text-secondary)] md:col-span-2">Skills (comma separated)
-              <input value={form.skills_json.join(', ')} maxLength={2000} onChange={(event) => setField('skills_json', event.target.value.split(',').map((skill) => skill.trim()).filter(Boolean))} className="mt-2 h-11 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[var(--text-primary)]" />
-            </label>
+            <div className="text-sm text-[var(--text-secondary)] md:col-span-2">
+              <span>Skills</span>
+              <SkillTagPicker skills={form.skills_json} onChange={(skills) => setField('skills_json', skills)} />
+            </div>
             <label className="text-sm text-[var(--text-secondary)] md:col-span-2">CV summary
               <textarea rows={4} maxLength={5000} value={form.cv_summary ?? ''} onChange={(event) => setField('cv_summary', event.target.value || null)} className="mt-2 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2.5 text-[var(--text-primary)]" />
             </label>

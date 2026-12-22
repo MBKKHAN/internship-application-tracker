@@ -145,3 +145,38 @@
 - Files Touched: `backend/app/main.py`, `backend/app/modules/applications/models.py`, `backend/app/modules/applications/schemas.py`, `backend/app/modules/profiles/schemas/profiles.py`, `frontend/src/api/workflows.ts`, `frontend/src/components/AppShell.tsx`, `frontend/src/components/AiAssistantDrawer.tsx`, `frontend/src/components/ApplicationModal.tsx`, `frontend/src/views/InterviewsView.tsx`, `frontend/src/views/PipelineOverview.tsx`, `frontend/src/views/PostingsView.tsx`, `PROGRESS.md`.
 - Summary: Re-registered the AI router, expanded application links to text/3,000,000 characters, and made optional company profile fields blank-safe. Restored the student sidebar identity card and bottom-right floating Atlas AI popup with workspace context and document upload. Reinstated the Aurora 12-column student overview while retaining live posting/interview summaries, required CV/application checks, employer interview selection, and the custom Role autocomplete. `index.css` and `primitives.tsx` already matched `origin/main`.
 - Verification: `AI_API_KEY= uv run pytest -v backend/tests` — 41 passed (blanked the inherited key for the unconfigured-default test); `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2230 modules transformed.
+
+## Closed Student Posting Handoff
+- Files Touched: `frontend/src/views/PostingsView.tsx`, `PROGRESS.md`.
+- Summary: Student browse results now exclude postings unless they are approved and currently open. Closed postings remain available to employers in their own postings list and to students in the Saved view.
+- Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2230 modules transformed.
+
+## Company Open Postings Badge Handoff
+- Files Touched: `frontend/src/views/CompaniesView.tsx`, `PROGRESS.md`.
+- Summary: Added live approved/open posting counts to each company card. Cards show an emerald count pill with a green dot when openings exist, or a neutral `No open postings` pill otherwise, while preserving tracked and active application counts.
+- Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2230 modules transformed.
+
+## GitHub Actions CI Handoff
+- Files Touched: `.github/workflows/ci.yml`, `PROGRESS.md`.
+- Summary: Added parallel backend and frontend CI jobs. Backend CI verifies Alembic migrations against a fresh SQLite database and runs the full pytest suite on Python 3.12; frontend CI installs from `frontend/package-lock.json` and builds with Node 22.
+- Verification: Fresh SQLite Alembic migration passed; `AI_API_KEY= uv run pytest -v backend/tests` passed 41 tests; `cd frontend && npm run build` passed with 0 TypeScript/Vite errors, 2230 modules transformed.
+
+## Structured Skill Tag Picker Handoff
+- Files Touched: `frontend/src/views/ProfilesView.tsx`, `frontend/src/views/PostingsView.tsx`, `PROGRESS.md`.
+- Summary: Replaced raw comma-separated skill fields with validated Skill Tag Pickers on student profile editing and CV review apply. Each picker provides removable chips, bounded searchable curated suggestions, quick-add chips, 15-skill limit, case-insensitive deduplication, normalized casing, and inline custom-skill rejection. Legacy invalid skills are filtered before save while the API continues sending `skills_json: string[]`.
+- Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2230 modules transformed.
+
+## Skill Dropdown Dismissal Handoff
+- Files Touched: `frontend/src/views/ProfilesView.tsx`, `frontend/src/views/PostingsView.tsx`, `PROGRESS.md`.
+- Summary: Skill suggestion menus now close on outside mousedown, Escape, successful skill selection, and the compact close button in the dropdown header. Selecting a skill also blurs the search input so the menu cannot remain visually stuck open.
+- Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2230 modules transformed.
+
+## Public Landing Page Handoff
+- Files Touched: `frontend/src/views/LandingView.tsx`, `frontend/src/views/AuthView.tsx`, `frontend/src/App.tsx`, `PROGRESS.md`.
+- Summary: Added the Aurora Frosted Glass public Internship Atlas overview for signed-out visitors, with role-specific features and distinct sign-in/register entry actions. AuthView now opens in the requested mode and provides a return link to the overview; authenticated workspace navigation is unchanged.
+- Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2231 modules transformed.
+
+## Placement Officer Approval Handoff
+- Files Touched: `backend/app/modules/users/models.py`, `backend/alembic/versions/d3e2c73f8a14_add_officer_approval_status.py`, `backend/app/modules/auth/schemas.py`, `backend/app/modules/auth/router.py`, `backend/app/modules/auth/dependencies.py`, `backend/app/modules/approvals/schemas/approvals.py`, `backend/app/modules/approvals/routers/approvals.py`, `backend/app/modules/approvals/routers/dependencies.py`, `backend/tests/test_officer_approvals.py`, `frontend/src/api/types.ts`, `frontend/src/api/workflows.ts`, `frontend/src/views/AuthView.tsx`, `frontend/src/views/ApprovalsView.tsx`, `frontend/src/App.tsx`, `PROGRESS.md`.
+- Summary: Public Placement Officer registrations start pending and notify active approved officers. Protected authenticated API requests now require officer approval while `/auth/me` still exposes the status for the pending/rejected screen. Added officer request list/review endpoints, notifications, approval cards, and tests for registration, access denial, approval, rejection, self-review prevention, and subsequent company/posting reviews. The migration follows the current Alembic head.
+- Verification: `AI_API_KEY= uv run pytest -v backend/tests` — 46 passed; `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2231 modules transformed; isolated SQLite `alembic upgrade head` — passed. The unprefixed pytest command initially hit the environment-provided AI key in the existing AI-default test; blanking that variable restored the expected test environment.

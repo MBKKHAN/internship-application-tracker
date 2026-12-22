@@ -29,4 +29,9 @@ async def get_placement_officer(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Placement officer role required",
         )
+    if user.officer_approval_status != "approved":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Placement officer account is pending approval.",
+        )
     return user

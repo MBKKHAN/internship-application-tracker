@@ -4,9 +4,14 @@ import { useAuth } from '../auth/AuthContext'
 import type { ApiError } from '../api/client'
 import type { RegistrationRole } from '../api/types'
 
-export function AuthView() {
+interface AuthViewProps {
+  initialMode: 'login' | 'register'
+  onBackToOverview: () => void
+}
+
+export function AuthView({ initialMode, onBackToOverview }: AuthViewProps) {
   const { login, register, sessionExpired, dismissSessionExpired } = useAuth()
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode)
   const [fullName, setFullName] = useState('')
   const [registrationRole, setRegistrationRole] = useState<RegistrationRole>('STUDENT')
   const [email, setEmail] = useState('')
@@ -31,6 +36,13 @@ export function AuthView() {
   return (
     <main className="grid min-h-screen place-items-center px-5 py-10">
       <section className="glass-panel w-full max-w-[420px] rounded-[20px] p-6 md:p-8" aria-labelledby="auth-title">
+        <button
+          type="button"
+          onClick={onBackToOverview}
+          className="quiet-transition mb-6 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        >
+          ← Back to overview
+        </button>
         <div className="grid h-10 w-10 place-items-center rounded-[12px] border border-amber-700/20 bg-amber-700/[0.06] text-xs font-semibold text-[var(--accent-amber)]">IA</div>
         <p className="mt-7 text-xs uppercase tracking-[0.18em] text-[var(--text-muted)]">Internship Atlas</p>
         <h1 id="auth-title" className="mt-2 text-2xl font-semibold tracking-tight">
@@ -56,7 +68,11 @@ export function AuthView() {
                 <select
                   value={registrationRole}
                   onChange={(event) => {
-                    if (event.target.value === 'STUDENT' || event.target.value === 'EMPLOYER') {
+                    if (
+                      event.target.value === 'STUDENT'
+                      || event.target.value === 'EMPLOYER'
+                      || event.target.value === 'PLACEMENT_OFFICER'
+                    ) {
                       setRegistrationRole(event.target.value)
                     }
                   }}
@@ -64,10 +80,13 @@ export function AuthView() {
                 >
                   <option value="STUDENT">Student</option>
                   <option value="EMPLOYER">Employer</option>
+                  <option value="PLACEMENT_OFFICER">Placement Officer</option>
                 </select>
               </label>
               <p className="rounded-lg border border-[var(--hairline)] bg-[#fcfbf8] px-3 py-2 text-xs leading-5 text-[var(--text-secondary)]">
-                Placement Officer accounts are provisioned separately and cannot be created through public signup.
+                {registrationRole === 'PLACEMENT_OFFICER'
+                  ? 'New Placement Officer accounts remain pending until approved by an existing Placement Officer.'
+                  : 'Placement Officer accounts require approval by an existing Placement Officer.'}
               </p>
             </>
           )}

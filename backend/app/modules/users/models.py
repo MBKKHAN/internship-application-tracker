@@ -18,7 +18,7 @@ class UserRole(str, Enum):
 
 
 class User(Base):
-    """Authenticated account; public registration permits students and employers only."""
+    """Authenticated account with approval tracking for public officer registration."""
 
     __tablename__ = "users"
 
@@ -31,6 +31,9 @@ class User(Base):
         nullable=False,
         default=UserRole.STUDENT,
         index=True,
+    )
+    officer_approval_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="approved", server_default="approved"
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(

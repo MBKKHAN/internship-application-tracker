@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from backend.app.modules.companies.models import CompanyApprovalStatus
 from backend.app.modules.internship_postings.models import PostingStatus
 from backend.app.modules.profiles.schemas.profiles import CompanyProfileResponse
+from backend.app.modules.users.models import UserRole
 
 
 class ApprovalQueueFilter(str, Enum):
@@ -32,6 +33,37 @@ class ReviewRequest(BaseModel):
 
     decision: ApprovalDecision
     review_notes: str | None = Field(default=None, max_length=5000)
+
+
+class OfficerApprovalDecision(str, Enum):
+    """Decision available for a pending officer registration."""
+
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class OfficerReviewRequest(BaseModel):
+    """Decision and optional note for an officer registration."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    decision: OfficerApprovalDecision
+    review_notes: str | None = Field(default=None, max_length=5000)
+
+
+class OfficerApprovalResponse(BaseModel):
+    """Allowlisted placement officer account fields for approval review."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    full_name: str
+    role: UserRole
+    officer_approval_status: str
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
 
 
 class InternshipPostingApprovalResponse(BaseModel):

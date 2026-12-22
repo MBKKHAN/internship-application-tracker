@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.session import get_async_db
-from backend.app.modules.auth.dependencies import get_current_user
+from backend.app.modules.auth.dependencies import get_authenticated_user, get_current_user
 from backend.app.modules.auth.models import User
 from backend.app.modules.auth.passwords import hash_password, verify_password
 from backend.app.modules.auth.schemas import (
@@ -16,6 +16,7 @@ from backend.app.modules.auth.schemas import (
     UserResponse,
 )
 from backend.app.modules.auth.tokens import create_access_token
+from backend.app.modules.notifications.models import Notification
 from backend.app.modules.users.models import UserRole
 
 router = APIRouter(tags=["authentication"])
@@ -37,15 +38,34 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_asyn
             detail="Email is already registered",
         )
 
+    role = UserRole(payload.role.value)
     user = User(
         email=email,
         hashed_password=hash_password(payload.password),
         full_name=payload.full_name.strip(),
-        role=UserRole(payload.role.value),
+        role=role,
+        officer_approval_status="pending" if role is UserRole.PLACEMENT_OFFICER else "approved",
         is_active=True,
     )
     db.add(user)
     try:
+        if role is UserRole.PLACEMENT_OFFICER:
+            await db.flush()
+            officers = await db.scalars(
+                select(User).where(
+                    User.role == UserRole.PLACEMENT_OFFICER,
+                    User.officer_approval_status == "approved",
+                    User.is_active.is_(True),
+                )
+            )
+            db.add_all(
+                Notification(
+                    user_id=officer.id,
+                    title="New Placement Officer Request",
+                    body=f"{user.full_name} ({user.email}) requested Placement Officer access.",
+                )
+                for officer in officers
+            )
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
@@ -82,7 +102,9 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_async_db))
 
 
 @router.get("/me", response_model=UserResponse)
-async def read_current_user(current_user: User = Depends(get_current_user)) -> User:
+async def read_current_user(
+    current_user: User = Depends(get_authenticated_user),
+) -> User:
     """Return the authenticated user's public profile."""
 
     return current_user

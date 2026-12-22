@@ -1,5 +1,15 @@
 import { useCallback, useState } from 'react'
-import type { ApprovalDecision, ApprovalPosting, ApprovalQueue, ApprovalStatus, EmployerCompanyProfile, PostingStatus } from '../api/types'
+import type {
+  ApprovalDecision,
+  ApprovalPosting,
+  ApprovalQueue,
+  ApprovalStatus,
+  EmployerCompanyProfile,
+  OfficerApproval,
+  OfficerApprovalStatus,
+  OfficerReviewDecision,
+  PostingStatus,
+} from '../api/types'
 import type { ApiError } from '../api/client'
 import { workflowApi } from '../api/workflows'
 import { GlassCard } from '../components/primitives'
@@ -16,6 +26,11 @@ const statusClass: Record<ReviewStatus, string> = {
   DRAFT: 'border-[var(--hairline)] bg-[#fcfbf8] text-[var(--text-secondary)]',
   CLOSED: 'border-[var(--hairline)] bg-[#fcfbf8] text-[var(--text-secondary)]',
 }
+const officerStatusClass: Record<OfficerApprovalStatus, string> = {
+  pending: statusClass.PENDING,
+  approved: statusClass.APPROVED,
+  rejected: statusClass.REJECTED,
+}
 
 function isCompany(item: ApprovalItem): item is EmployerCompanyProfile {
   return 'company_name' in item
@@ -31,6 +46,9 @@ export function ApprovalsView() {
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({})
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [officerReviewNotes, setOfficerReviewNotes] = useState<Record<number, string>>({})
+  const [officerBusyId, setOfficerBusyId] = useState<number | null>(null)
+  const [officerActionError, setOfficerActionError] = useState<string | null>(null)
 
   const load = useCallback(() => (
     section === 'companies'
@@ -38,6 +56,7 @@ export function ApprovalsView() {
       : workflowApi.getApprovalPostings(queue)
   ), [section, queue])
   const resource = useAsyncResource<ApprovalItem[]>(load)
+  const officerResource = useAsyncResource<OfficerApproval[]>(workflowApi.listOfficerApprovals)
 
   const review = async (item: ApprovalItem, decision: ApprovalDecision) => {
     const key = `${section}-${item.id}`
@@ -55,7 +74,27 @@ export function ApprovalsView() {
     }
   }
 
+  const reviewOfficer = async (
+    item: OfficerApproval,
+    decision: OfficerReviewDecision,
+  ) => {
+    setOfficerBusyId(item.id)
+    setOfficerActionError(null)
+    try {
+      const notes = officerReviewNotes[item.id]?.trim() || null
+      await workflowApi.reviewOfficerApproval(item.id, decision, notes)
+      officerResource.reload()
+    } catch (caught) {
+      setOfficerActionError((caught as ApiError).detail ?? 'The officer review decision could not be saved')
+    } finally {
+      setOfficerBusyId(null)
+    }
+  }
+
   const items = resource.loading || resource.error ? [] : resource.data ?? []
+  const officerItems = officerResource.loading || officerResource.error
+    ? []
+    : officerResource.data ?? []
 
   return (
     <section className="space-y-5">
@@ -64,6 +103,82 @@ export function ApprovalsView() {
         <h2 className="mt-1 text-2xl font-semibold tracking-tight">Approval queue</h2>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">Review company profiles and internship postings using your authenticated officer account.</p>
       </header>
+
+      <section className="space-y-4" aria-labelledby="officer-requests-title">
+        <header>
+          <h3 id="officer-requests-title" className="text-lg font-semibold tracking-tight">
+            Placement Officer Requests
+          </h3>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Review account requests from new Placement Officers.
+          </p>
+        </header>
+        {(officerResource.error || officerActionError) && (
+          <p role="alert" className="rounded-lg border border-rose-800/20 bg-rose-50 px-3 py-2 text-sm text-[var(--accent-rose)]">
+            {officerActionError ?? officerResource.error}
+          </p>
+        )}
+        {officerResource.loading && (
+          <p className="text-sm text-[var(--text-muted)]">Loading officer requests…</p>
+        )}
+        {!officerResource.loading && officerItems.length === 0 && (
+          <GlassCard className="p-6 text-center text-sm text-[var(--text-secondary)]">
+            No Placement Officer requests to review.
+          </GlassCard>
+        )}
+        <div className="grid gap-3 xl:grid-cols-2">
+          {officerItems.map((item) => (
+            <GlassCard key={item.id} className="p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h4 className="text-base font-semibold">{item.full_name}</h4>
+                  <p className="mt-1 text-sm text-[var(--text-secondary)]">{item.email}</p>
+                  <p className="mt-2 text-xs text-[var(--text-muted)]">
+                    Requested {new Date(item.created_at).toLocaleDateString()}
+                  </p>
+                </div>
+                <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold capitalize ${
+                  officerStatusClass[item.officer_approval_status]
+                }`}>
+                  {item.officer_approval_status}
+                </span>
+              </div>
+              {item.officer_approval_status === 'pending' && (
+                <div className="mt-4 space-y-3 border-t border-[var(--hairline)] pt-4">
+                  <label className="block text-xs text-[var(--text-muted)]">
+                    Review notes (optional)
+                    <textarea
+                      rows={2}
+                      maxLength={5000}
+                      value={officerReviewNotes[item.id] ?? ''}
+                      onChange={(event) => setOfficerReviewNotes((current) => ({ ...current, [item.id]: event.target.value }))}
+                      className="mt-1 w-full rounded-lg border border-[var(--hairline-strong)] bg-white px-3 py-2 text-sm text-[var(--text-primary)]"
+                    />
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={officerBusyId === item.id}
+                      onClick={() => void reviewOfficer(item, 'approved')}
+                      className="h-9 rounded-lg border border-emerald-800/20 bg-emerald-800/[0.06] px-3 text-xs text-[var(--accent-emerald)] disabled:opacity-50"
+                    >
+                      {officerBusyId === item.id ? 'Saving…' : 'Approve'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={officerBusyId === item.id}
+                      onClick={() => void reviewOfficer(item, 'rejected')}
+                      className="h-9 rounded-lg border border-rose-800/20 bg-rose-800/[0.05] px-3 text-xs text-[var(--accent-rose)] disabled:opacity-50"
+                    >
+                      {officerBusyId === item.id ? 'Saving…' : 'Reject'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </GlassCard>
+          ))}
+        </div>
+      </section>
 
       <div className="flex flex-wrap gap-2">
         {(['companies', 'postings'] as const).map((value) => (
