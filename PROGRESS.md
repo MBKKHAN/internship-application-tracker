@@ -155,3 +155,8 @@
 - Files Touched: `frontend/src/views/CompaniesView.tsx`, `PROGRESS.md`.
 - Summary: Added live approved/open posting counts to each company card. Cards show an emerald count pill with a green dot when openings exist, or a neutral `No open postings` pill otherwise, while preserving tracked and active application counts.
 - Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2230 modules transformed.
+
+## GitHub Actions CI Handoff
+- Files Touched: `.github/workflows/ci.yml`, `PROGRESS.md`.
+- Summary: Added parallel backend and frontend CI jobs. Backend CI verifies Alembic migrations against a fresh SQLite database and runs the full pytest suite on Python 3.12; frontend CI installs from `frontend/package-lock.json` and builds with Node 22.
+- Verification: Fresh SQLite Alembic migration passed; `AI_API_KEY= uv run pytest -v backend/tests` passed 41 tests; `cd frontend && npm run build` passed with 0 TypeScript/Vite errors, 2230 modules transformed.
