@@ -102,31 +102,38 @@ function StudentPostings() {
   const [profileLoading, setProfileLoading] = useState(false)
   const [fileError, setFileError] = useState<string | null>(null)
 
+  const browseablePostings = useMemo(() => (
+    (resource.data ?? []).filter((posting) => (
+      posting.is_open
+      && posting.approval_status === 'APPROVED'
+    ))
+  ), [resource.data])
+
   const categories = useMemo(() => (
     [...new Set(
-      (resource.data ?? [])
+      browseablePostings
         .map((posting) => posting.category?.trim())
         .filter((value): value is string => Boolean(value)),
     )].sort((a, b) => a.localeCompare(b))
-  ), [resource.data])
+  ), [browseablePostings])
 
   const locations = useMemo(() => (
     [...new Set(
-      (resource.data ?? [])
+      browseablePostings
         .map((posting) => posting.location?.trim())
         .filter((value): value is string => Boolean(value)),
     )].sort((a, b) => a.localeCompare(b))
-  ), [resource.data])
+  ), [browseablePostings])
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
-    return (resource.data ?? []).filter((posting) => (
+    return browseablePostings.filter((posting) => (
       (!term || `${posting.title} ${posting.company_name} ${posting.description}`.toLowerCase().includes(term))
       && (!category || posting.category?.toLowerCase().includes(category.toLowerCase()))
       && (!workMode || posting.work_mode?.toLowerCase().includes(workMode.toLowerCase()))
       && (!location || posting.location?.toLowerCase().includes(location.toLowerCase()))
     ))
-  }, [resource.data, query, category, workMode, location])
+  }, [browseablePostings, query, category, workMode, location])
 
   const savePosting = async (posting: Posting) => {
     setBusyId(posting.id)

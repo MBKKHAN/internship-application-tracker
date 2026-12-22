@@ -1,15 +1,18 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Building2, Plus, X } from 'lucide-react'
 import type { ApiError } from '../api/client'
-import type { CompanyCreate } from '../api/types'
+import type { CompanyCreate, Posting } from '../api/types'
 import { GlassCard, StatusBadge } from '../components/primitives'
 import type { StatusTone } from '../components/primitives'
 import { useWorkspace } from '../data/WorkspaceContext'
+import { workflowApi } from '../api/workflows'
+import { useAuth } from '../auth/AuthContext'
 
 export function CompaniesView() {
   const { companies, applications, loading, error, createCompany } = useWorkspace()
+  const { user } = useAuth()
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [formOpen, setFormOpen] = useState(false)
@@ -18,6 +21,27 @@ export function CompaniesView() {
   const [location, setLocation] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [postings, setPostings] = useState<Posting[]>([])
+
+  useEffect(() => {
+    let active = true
+
+    const load = user?.role === 'EMPLOYER'
+      ? workflowApi.getEmployerPostings()
+      : workflowApi.getStudentPostings()
+
+    load
+      .then((items) => {
+        if (active) setPostings(items)
+      })
+      .catch(() => {
+        if (active) setPostings([])
+      })
+
+    return () => {
+      active = false
+    }
+  }, [user?.role])
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -92,6 +116,11 @@ export function CompaniesView() {
           const activeCount = tracked.filter((application) =>
             ['applied', 'assessment', 'interview', 'offer'].includes(application.status),
           ).length
+          const openCount = postings.filter((posting) =>
+            posting.company_id === company.id
+            && posting.is_open
+            && posting.approval_status === 'APPROVED',
+          ).length
 
           return (
             <button type="button" key={company.id} onClick={() => setSelectedId(company.id)} className="text-left">
@@ -101,6 +130,16 @@ export function CompaniesView() {
                 </div>
                 <h3 className="mt-5 text-base font-semibold">{company.name}</h3>
                 <p className="mt-1 text-sm text-[var(--text-muted)]">{company.location ?? 'Location not set'}</p>
+                {openCount > 0 ? (
+                  <span className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-800/20 bg-emerald-800/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-emerald)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                    {openCount} open {openCount === 1 ? 'posting' : 'postings'}
+                  </span>
+                ) : (
+                  <span className="mt-3 inline-flex rounded-full border border-[var(--hairline)] bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)]">
+                    No open postings
+                  </span>
+                )}
                 <div className="tabular mt-5 flex items-center justify-between border-t border-[var(--hairline)] pt-4 text-xs text-[var(--text-secondary)]">
                   <span>{tracked.length} tracked</span>
                   <span>{activeCount} active</span>
