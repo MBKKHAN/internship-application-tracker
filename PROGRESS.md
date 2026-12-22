@@ -170,3 +170,13 @@
 - Files Touched: `frontend/src/views/ProfilesView.tsx`, `frontend/src/views/PostingsView.tsx`, `PROGRESS.md`.
 - Summary: Skill suggestion menus now close on outside mousedown, Escape, successful skill selection, and the compact close button in the dropdown header. Selecting a skill also blurs the search input so the menu cannot remain visually stuck open.
 - Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2230 modules transformed.
+
+## Public Landing Page Handoff
+- Files Touched: `frontend/src/views/LandingView.tsx`, `frontend/src/views/AuthView.tsx`, `frontend/src/App.tsx`, `PROGRESS.md`.
+- Summary: Added the Aurora Frosted Glass public Internship Atlas overview for signed-out visitors, with role-specific features and distinct sign-in/register entry actions. AuthView now opens in the requested mode and provides a return link to the overview; authenticated workspace navigation is unchanged.
+- Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2231 modules transformed.
+
+## Placement Officer Approval Handoff
+- Files Touched: `backend/app/modules/users/models.py`, `backend/alembic/versions/d3e2c73f8a14_add_officer_approval_status.py`, `backend/app/modules/auth/schemas.py`, `backend/app/modules/auth/router.py`, `backend/app/modules/auth/dependencies.py`, `backend/app/modules/approvals/schemas/approvals.py`, `backend/app/modules/approvals/routers/approvals.py`, `backend/app/modules/approvals/routers/dependencies.py`, `backend/tests/test_officer_approvals.py`, `frontend/src/api/types.ts`, `frontend/src/api/workflows.ts`, `frontend/src/views/AuthView.tsx`, `frontend/src/views/ApprovalsView.tsx`, `frontend/src/App.tsx`, `PROGRESS.md`.
+- Summary: Public Placement Officer registrations start pending and notify active approved officers. Protected authenticated API requests now require officer approval while `/auth/me` still exposes the status for the pending/rejected screen. Added officer request list/review endpoints, notifications, approval cards, and tests for registration, access denial, approval, rejection, self-review prevention, and subsequent company/posting reviews. The migration follows the current Alembic head.
+- Verification: `AI_API_KEY= uv run pytest -v backend/tests` — 46 passed; `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2231 modules transformed; isolated SQLite `alembic upgrade head` — passed. The unprefixed pytest command initially hit the environment-provided AI key in the existing AI-default test; blanking that variable restored the expected test environment.

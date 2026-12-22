@@ -9,6 +9,8 @@ import type {
   InterviewInput,
   Notification,
   NotificationReadAllResponse,
+  OfficerApproval,
+  OfficerReviewDecision,
   Posting,
   PostingInput,
   SavedPosting,
@@ -46,6 +48,19 @@ export const sendAiChat = (payload: AiChatRequest) =>
   apiClient.post<AiChatResponse>('/ai/chat', payload)
 
 export const workflowApi = {
+  listOfficerApprovals: () =>
+    apiClient.get<OfficerApproval[]>('/approvals/officers'),
+
+  reviewOfficerApproval: (
+    id: number,
+    decision: OfficerReviewDecision,
+    review_notes: string | null,
+  ) =>
+    apiClient.post<OfficerApproval>(
+      `/approvals/officers/${id}/review`,
+      { decision, review_notes },
+    ),
+
   getApprovalCompanies: (queue: ApprovalQueue) =>
     apiClient.get<EmployerCompanyProfile[]>(`/approvals/companies?queue=${queue}`),
 

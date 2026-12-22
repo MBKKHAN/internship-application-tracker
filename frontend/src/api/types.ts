@@ -1,6 +1,8 @@
 export type ApplicationStatus = 'saved' | 'applied' | 'assessment' | 'interview' | 'offer' | 'rejected' | 'withdrawn'
 export type UserRole = 'STUDENT' | 'EMPLOYER' | 'PLACEMENT_OFFICER'
-export type RegistrationRole = Exclude<UserRole, 'PLACEMENT_OFFICER'>
+export type RegistrationRole = UserRole
+export type OfficerApprovalStatus = 'pending' | 'approved' | 'rejected'
+export type OfficerReviewDecision = Extract<OfficerApprovalStatus, 'approved' | 'rejected'>
 export type PostingStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'CLOSED'
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 export type InterviewStatus = 'SCHEDULED' | 'CANCELLED'
@@ -38,10 +40,16 @@ export type AuthUser = {
   email: string
   full_name: string
   role: UserRole
+  officer_approval_status: OfficerApprovalStatus
   is_active: boolean
   created_at: string
   updated_at: string
 }
+
+export type OfficerApproval = Pick<
+  AuthUser,
+  'id' | 'email' | 'full_name' | 'role' | 'officer_approval_status' | 'is_active' | 'created_at' | 'updated_at'
+>
 
 export type TokenResponse = {
   access_token: string
