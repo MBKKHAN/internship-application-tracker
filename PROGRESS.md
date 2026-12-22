@@ -160,3 +160,13 @@
 - Files Touched: `.github/workflows/ci.yml`, `PROGRESS.md`.
 - Summary: Added parallel backend and frontend CI jobs. Backend CI verifies Alembic migrations against a fresh SQLite database and runs the full pytest suite on Python 3.12; frontend CI installs from `frontend/package-lock.json` and builds with Node 22.
 - Verification: Fresh SQLite Alembic migration passed; `AI_API_KEY= uv run pytest -v backend/tests` passed 41 tests; `cd frontend && npm run build` passed with 0 TypeScript/Vite errors, 2230 modules transformed.
+
+## Structured Skill Tag Picker Handoff
+- Files Touched: `frontend/src/views/ProfilesView.tsx`, `frontend/src/views/PostingsView.tsx`, `PROGRESS.md`.
+- Summary: Replaced raw comma-separated skill fields with validated Skill Tag Pickers on student profile editing and CV review apply. Each picker provides removable chips, bounded searchable curated suggestions, quick-add chips, 15-skill limit, case-insensitive deduplication, normalized casing, and inline custom-skill rejection. Legacy invalid skills are filtered before save while the API continues sending `skills_json: string[]`.
+- Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2230 modules transformed.
+
+## Skill Dropdown Dismissal Handoff
+- Files Touched: `frontend/src/views/ProfilesView.tsx`, `frontend/src/views/PostingsView.tsx`, `PROGRESS.md`.
+- Summary: Skill suggestion menus now close on outside mousedown, Escape, successful skill selection, and the compact close button in the dropdown header. Selecting a skill also blurs the search input so the menu cannot remain visually stuck open.
+- Verification: `cd frontend && npm run build` — passed with 0 TypeScript/Vite errors, 2230 modules transformed.
